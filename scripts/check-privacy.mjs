@@ -6,7 +6,7 @@
 //      carries no wrap code and no private key names.
 //   3. The share pages (index.html, wrap.html) and the /owner shell carry no private words.
 //   4. Supabase is never in what a visitor downloads: not in the home bundle, the /owner page's
-//      bundle, the wrap chunk or the home page's owner chunks (each followed through its static
+//      bundle, the wrap chunk, the home page's owner chunks or the installed app's footer sign-in (each followed through its static
 //      imports). It is only ever reached through import(), on sign-in or a stored session.
 //
 // The lazy wrap chunk does name the private keys (it reads data.private for the signed-in owner);
@@ -100,14 +100,14 @@ for (const page of ["index.html", "wrap.html", "owner.html"]) {
 
 // 4. Supabase (supabase-js bundles its auth client as GoTrueClient) stays lazy for visitors.
 const SUPABASE = /GoTrueClient/;
-const LAZY_OWNER_CHUNKS = /^(WrapApp|OwnerPage|HomeOwner|homeOwnerStore)-.+\.js$/;
+const LAZY_OWNER_CHUNKS = /^(WrapApp|OwnerPage|OwnerSignInHost|HomeOwner|homeOwnerStore)-.+\.js$/;
 const assets = files.filter((f) => f.startsWith(join(DIST, "assets")) && f.endsWith(".js"));
 if (!assets.some((f) => SUPABASE.test(readFileSync(f, "utf8")))) fail("no built chunk contains Supabase: the check below did not run");
 const roots = [
   ...["index.html", "wrap.html", "owner.html"].map((page) => ({ name: page, files: pageScripts(page) })),
   ...assets.filter((f) => LAZY_OWNER_CHUNKS.test(basename(f))).map((f) => ({ name: relative(ROOT, f), files: [f] })),
 ];
-if (roots.length < 7) fail(`expected 3 pages and 4 owner chunks, found ${roots.length}: the Supabase check did not cover them`);
+if (roots.length < 8) fail(`expected 3 pages and 5 owner chunks, found ${roots.length}: the Supabase check did not cover them`);
 for (const root of roots) {
   for (const file of staticClosure(root.files)) {
     if (SUPABASE.test(readFileSync(file, "utf8"))) fail(`${root.name} statically loads Supabase (${relative(ROOT, file)})`);

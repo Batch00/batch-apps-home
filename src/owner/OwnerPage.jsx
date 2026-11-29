@@ -1,7 +1,6 @@
 import { useEffect } from "react";
-import "../wrap.css";
-import { isKnownOwner } from "../../lib/ownerDevice";
-import { ownerSignIn } from "../../owner/ownerSignIn";
+import { isKnownOwner } from "../lib/ownerDevice";
+import { ownerSignIn } from "./ownerSignIn";
 import { SignInDialog } from "./SignInDialog";
 
 // /owner: the only way to sign in. It is linked from nowhere, left out of the manifest and
@@ -34,7 +33,7 @@ export default function OwnerPage() {
   };
 
   return (
-    <div className="wrap-root min-h-stage bg-background font-sans text-text-primary">
+    <div className="min-h-screen bg-background font-sans text-text-primary">
       <SignInDialog
         onSignIn={onSignIn}
         onClose={goHome}

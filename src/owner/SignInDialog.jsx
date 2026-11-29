@@ -2,10 +2,12 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Lock, X } from "lucide-react";
 
 const FIELD =
-  "mt-2 block w-full rounded-lg border border-border bg-background px-3.5 py-3 font-sans text-[16px] text-text-primary placeholder:text-dim transition-colors focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40";
+  "mt-2 block w-full rounded-lg border border-border bg-background px-3.5 py-3 font-sans text-[16px] text-text-primary placeholder:text-[#555555] transition-colors focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40";
 
 // Email and password sign-in for the site's owner, in a native modal dialog (focus stays inside,
-// Escape closes it). Only the /owner page shows it (OwnerPage.jsx): it opens on mount.
+// Escape closes it). It opens on mount, on the /owner page (OwnerPage.jsx) and, in the installed
+// app, from the footer (OwnerSignInHost.jsx). Styled with the home Tailwind build, which main.jsx
+// loads on every page.
 //   onSignIn(email, password)  resolves { ok: true } or { ok: false, message }
 //   onClose()                  Escape, the close button or a backdrop tap
 //   notice                     an optional line above the form
@@ -58,20 +60,20 @@ export function SignInDialog({ onSignIn, onClose, notice }) {
         >
           <X size={18} aria-hidden="true" />
         </button>
-        <p className="flex items-center gap-2 text-eyebrow uppercase text-accent">
+        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-accent">
           <Lock size={14} aria-hidden="true" />
           Owner only
         </p>
-        <h2 id={`${ids}-title`} className="mt-4 text-title text-text-primary">
+        <h2 id={`${ids}-title`} className="mt-4 text-2xl font-semibold tracking-tight text-text-primary">
           Owner sign in
         </h2>
-        <p id={`${ids}-note`} className="mt-2 text-caption text-secondary">
+        <p id={`${ids}-note`} className="mt-2 text-[0.8125rem] leading-[1.45] text-[#b3b3b3]">
           Adds the owner&apos;s private view to the home page and every year in review on this device.
           Everyone else sees the public view.
         </p>
-        {notice && <p className="mt-3 text-caption text-accent">{notice}</p>}
+        {notice && <p className="mt-3 text-[0.8125rem] leading-[1.45] text-accent">{notice}</p>}
 
-        <label className="mt-6 block text-caption font-medium text-secondary" htmlFor={`${ids}-email`}>
+        <label className="mt-6 block text-[0.8125rem] leading-[1.45] font-medium text-[#b3b3b3]" htmlFor={`${ids}-email`}>
           Email
           <input
             id={`${ids}-email`}
@@ -84,7 +86,7 @@ export function SignInDialog({ onSignIn, onClose, notice }) {
             className={FIELD}
           />
         </label>
-        <label className="mt-4 block text-caption font-medium text-secondary" htmlFor={`${ids}-password`}>
+        <label className="mt-4 block text-[0.8125rem] leading-[1.45] font-medium text-[#b3b3b3]" htmlFor={`${ids}-password`}>
           Password
           <input
             id={`${ids}-password`}
@@ -97,14 +99,14 @@ export function SignInDialog({ onSignIn, onClose, notice }) {
           />
         </label>
 
-        <p role="alert" className={`text-caption text-[#fca5a5] ${message ? "mt-4" : ""}`}>
+        <p role="alert" className={`text-[0.8125rem] leading-[1.45] text-[#fca5a5] ${message ? "mt-4" : ""}`}>
           {message}
         </p>
 
         <button
           type="submit"
           disabled={busy}
-          className="mt-6 inline-flex w-full items-center justify-center rounded-full bg-accent px-5 py-3 text-caption font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-wait disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+          className="mt-6 inline-flex w-full items-center justify-center rounded-full bg-accent px-5 py-3 text-[0.8125rem] leading-[1.45] font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-wait disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
         >
           {busy ? "Signing in" : "Sign in"}
         </button>

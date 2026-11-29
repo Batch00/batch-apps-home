@@ -133,7 +133,7 @@ describe("/owner", () => {
     const main = readFileSync(join(ROOT, "src/main.jsx"), "utf8");
     expect(main).toMatch(/isOwnerPath\(window\.location\.pathname\)/);
     expect(main).toMatch(/<OwnerRoute \/>/);
-    expect(readFileSync(join(ROOT, "src/OwnerRoute.jsx"), "utf8")).toMatch(/lazy\(\(\) => import\("\.\/wrap\/owner\/OwnerPage\.jsx"\)\)/);
+    expect(readFileSync(join(ROOT, "src/OwnerRoute.jsx"), "utf8")).toMatch(/lazy\(\(\) => import\("\.\/owner\/OwnerPage\.jsx"\)\)/);
   });
 
   it("is served as owner.html, noindex, and built by Vite", () => {

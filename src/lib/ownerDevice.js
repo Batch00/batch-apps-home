@@ -83,6 +83,24 @@ export function homeOwnerMode() {
   return readViewPref();
 }
 
+// Whether the site runs as an installed home-screen app: display-mode standalone, or Safari's
+// navigator.standalone on iOS. An installed app keeps its own storage (a Safari sign-in does not
+// carry over) and has no address bar to reach /owner, so the footer offers a way in there only.
+export function isInstalledApp() {
+  try {
+    if (window.matchMedia?.("(display-mode: standalone)").matches) return true;
+    return window.navigator?.standalone === true;
+  } catch {
+    return false;
+  }
+}
+
+// The footer's "Owner sign in": in the installed app, and only until this device holds a
+// confirmed owner session. A normal browser tab never shows it.
+export function showFooterSignIn() {
+  return isInstalledApp() && !isKnownOwner();
+}
+
 function devSampleInUrl() {
   try {
     return new URLSearchParams(window.location.search).get("private") === "sample";
