@@ -8,7 +8,7 @@ import { glance } from "../insights";
 
 // The finale, just before Closing: every app's headline numbers on one screen, as a bento.
 // Public view: BatchBurn, BatchFlix, BatchPort and BatchBrain. The owner's private view adds
-// BatchFlow and BatchFolio. Tiles and captions come from glance() in insights.js; this file only
+// BatchFlow (spend vs plan, then savings) and BatchFolio, the same three tiles as the home page. Tiles and captions come from glance() in insights.js; this file only
 // lays them out. One beat: the tiles arrive in turn and stay. Numbers are set, not counted up
 // (the one big count-up is the opening's).
 
@@ -60,16 +60,38 @@ function Sparkline({ monthly }) {
   );
 }
 
-// Phones: two columns, the wide pictures (week strip, data points) across both.
-// Wide screens: two by two in the public view, three by two with the private tiles.
-const SPANS = {
-  workouts: "col-span-2 lg:col-span-1",
-  titles: "",
-  countries: "",
-  "data-points": "col-span-2 lg:col-span-1",
-  flow: "",
-  folio: "",
-};
+// Monthly savings rate as small bars, the month in progress dimmer (as in the Money chapter).
+// Months below zero show as a stub on the baseline.
+function SavingsBars({ months }) {
+  if (months.length < 2) return null;
+  const byMonth = new Map(months.map((m) => [m.month, m]));
+  const max = Math.max(1, ...months.map((m) => m.ratePct));
+  return (
+    <div className="mt-2 flex h-6 items-end gap-[2px] sm:mt-3 sm:h-10 sm:gap-1" aria-hidden="true">
+      {Array.from({ length: 12 }, (_, i) => i + 1).map((month) => {
+        const m = byMonth.get(month);
+        if (!m) return <span key={month} className="h-px flex-1 bg-faint" />;
+        return (
+          <span
+            key={month}
+            className={`flex-1 rounded-t-[1px] ${m.ratePct > 0 ? "bg-accent/75" : "bg-[#2a2a2a]"} ${m.partial ? "opacity-45" : ""}`}
+            style={{ height: `${m.ratePct > 0 ? Math.max(8, (m.ratePct / max) * 100) : 4}%` }}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+// Phones: two columns, the week strip across both (and data points too in the public view).
+// Wide screens: two by two in the public view; with the private tiles, the four public tiles on
+// one row and the three money tiles (as on the home page) on the next.
+function spanFor(id, withPrivate) {
+  if (id === "workouts") return withPrivate ? "col-span-2 lg:col-span-3" : "col-span-2 lg:col-span-1";
+  if (id === "data-points") return withPrivate ? "lg:col-span-3" : "col-span-2 lg:col-span-1";
+  if (!withPrivate) return "";
+  return ["flow", "savings", "folio"].includes(id) ? "lg:col-span-4" : "lg:col-span-3";
+}
 
 function Chips({ names, className }) {
   return (
@@ -86,9 +108,9 @@ function Chips({ names, className }) {
   );
 }
 
-// Phones fit all six tiles on one screen: tighter padding, smaller type, a lock in place of the
-// Private tag, and the short chip list.
-function Tile({ tile }) {
+// Phones fit all seven tiles on one screen: tighter padding, smaller type, a lock in place of the
+// Private tag, and the short chip list (also on wide screens once the public tiles share a row).
+function Tile({ tile, compact }) {
   const small = "text-[0.75rem] leading-snug sm:text-caption";
   return (
     <div className="flex h-full min-w-0 flex-col rounded-xl border border-border bg-surface p-3 sm:p-5">
@@ -110,15 +132,19 @@ function Tile({ tile }) {
           </p>
           <p className={`mt-1 text-secondary ${small}`}>{tile.label}</p>
           {tile.detail && <p className={`mt-0.5 text-text-muted sm:mt-1 ${small}`}>{tile.detail}</p>}
-          {tile.extra && <p className={`mt-0.5 font-semibold text-text-primary sm:mt-1 ${small}`}>{tile.extra}</p>}
-          {tile.chips?.length > 0 && (
-            <>
-              <Chips names={tile.chipsShort ?? tile.chips} className="flex sm:hidden" />
-              <Chips names={tile.chips} className="hidden sm:flex" />
-            </>
-          )}
+          {tile.chips?.length > 0 &&
+            (compact ? (
+              <Chips names={tile.chipsShort ?? tile.chips} className="flex" />
+            ) : (
+              <>
+                <Chips names={tile.chipsShort ?? tile.chips} className="flex sm:hidden" />
+                <Chips names={tile.chips} className="hidden sm:flex" />
+              </>
+            ))}
           {tile.plan && <PlanBar plan={tile.plan} />}
           {tile.monthly && <Sparkline monthly={tile.monthly} />}
+          {tile.savingsMonths && <SavingsBars months={tile.savingsMonths} />}
+          {tile.extra && <p className={`mt-1 text-text-muted sm:mt-2 ${small}`}>{tile.extra}</p>}
         </div>
         {tile.poster && (
           <Poster
@@ -146,10 +172,10 @@ export default function Glance({ data, meta }) {
             {meta.label}
           </Eyebrow>
         </Reveal>
-        <ul className={`grid max-w-[60rem] grid-cols-2 gap-2 sm:gap-3 lg:gap-4 ${withPrivate ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
+        <ul className={`grid max-w-[60rem] grid-cols-2 gap-2 sm:gap-3 lg:gap-4 ${withPrivate ? "lg:grid-cols-12" : "lg:grid-cols-2"}`}>
           {tiles.map((tile, i) => (
-            <Reveal as="li" key={tile.id} on="enter" at={0.5} delay={150 + i * 110} y={18} className={`min-w-0 ${SPANS[tile.id] ?? ""}`}>
-              <Tile tile={tile} />
+            <Reveal as="li" key={tile.id} on="enter" at={0.5} delay={150 + i * 90} y={18} className={`min-w-0 ${spanFor(tile.id, withPrivate)}`}>
+              <Tile tile={tile} compact={withPrivate} />
             </Reveal>
           ))}
         </ul>

@@ -576,20 +576,32 @@ export function glance(d) {
   }
 
   const money = moneyGlance(d);
-  if (money?.plan || money?.savings) {
-    const { plan, savings } = money;
-    const saved = savings ? `${formatPercent(savings.ratePct, 1)} of income saved` : null;
+  if (money?.plan) {
+    const { plan } = money;
     tiles.push({
       id: "flow",
       app: "BatchFlow",
       private: true,
-      value: plan ? formatPercent(plan.pct) : formatPercent(savings.ratePct, 1),
-      label: plan ? "of plan spent" : "of income saved",
-      detail: plan
-        ? `${formatMoney(plan.spend)} of ${formatMoney(plan.planned)} over ${count(plan.months)}${final ? "" : " full"} ${plural(plan.months, "month")}`
-        : null,
-      extra: plan ? saved : null,
+      value: formatPercent(plan.pct),
+      label: "of plan spent",
+      detail: `${formatMoney(plan.spend)} of ${formatMoney(plan.planned)} over ${count(plan.months)}${final ? "" : " full"} ${plural(plan.months, "month")}`,
       plan,
+    });
+  }
+
+  // The same savings tile as the home page's: the amounts and the best month come from
+  // savingsDetail (src/owner/money.js), so the two always agree.
+  if (money?.savings) {
+    const { savings } = money;
+    tiles.push({
+      id: "savings",
+      app: "BatchFlow",
+      private: true,
+      value: formatPercent(savings.ratePct, 1),
+      label: `of income saved${final ? "" : " so far"}`,
+      detail: savings.amounts,
+      extra: savings.bestLine,
+      savingsMonths: savings.monthly,
     });
   }
 

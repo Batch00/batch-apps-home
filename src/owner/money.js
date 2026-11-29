@@ -57,6 +57,55 @@ export function topFlexibleCategory(d) {
   return (priv(d)?.money?.top_categories ?? []).find((c) => num(c.spend) > 0 && !isFixedBill(d, c)) ?? null;
 }
 
+// Whole dollars, "-$1,234" below zero (the wrap's formatMoney, kept here so home and wrap agree).
+export function formatDollars(value) {
+  if (!isNum(value)) return "";
+  const rounded = Math.round(Math.abs(value));
+  return `${value < 0 && rounded > 0 ? "-" : ""}$${rounded.toLocaleString("en-US")}`;
+}
+
+function formatRate(value) {
+  return `${value.toLocaleString("en-US", { maximumFractionDigits: 1 })}%`;
+}
+
+// The savings rate and what is behind it, for the BatchFlow savings tiles on the home page and
+// in At a glance. saved is income minus budget_spend, the same definition as the rate itself.
+//   ratePct         the year's savings_rate_pct
+//   saved, income   year-to-date dollars, or null when income is not sent
+//   amounts         "$9,500 saved of $33,000 income", or null
+//   monthly         [{ month, ratePct, partial }]: partial is the month in progress (open year only)
+//   best            the best completed month { month, ratePct }, or null
+//   bestLine        "Best month: March, 36.7%", or null
+export function savingsDetail(d) {
+  const money = priv(d)?.money;
+  const rate = money?.totals?.savings_rate_pct;
+  if (!isNum(rate)) return null;
+
+  const income = money.totals.income;
+  const spend = money.totals.spend;
+  const saved = isNum(income) && isNum(spend) ? income - spend : null;
+
+  const asOfMonth = d.is_partial === false ? null : Number(/^\d{4}-(\d{2})/.exec(d.as_of ?? "")?.[1]) || null;
+  const rated = (money.monthly ?? []).filter((m) => m && Number.isInteger(m.month) && isNum(m.savings_rate_pct));
+  const monthly = rated.map((m) => ({ month: m.month, ratePct: m.savings_rate_pct, partial: m.month === asOfMonth }));
+
+  // Completed months only; the earliest month wins a tie.
+  let best = null;
+  for (const m of fullMonths(d, rated)) {
+    if (!best || m.savings_rate_pct > best.ratePct) best = { month: m.month, ratePct: m.savings_rate_pct };
+  }
+
+  return {
+    ratePct: rate,
+    saved,
+    income: isNum(income) ? income : null,
+    amounts: saved !== null ? `${formatDollars(saved)} saved of ${formatDollars(income)} income` : null,
+    monthly,
+    best,
+    bestLine: best ? `Best month: ${MONTHS[best.month - 1]}, ${formatRate(best.ratePct)}` : null,
+  };
+}
+
 // When the year's first net worth snapshot came after January 1 (BatchFolio began mid-year),
 // BatchBrain's net_worth.start is that snapshot. Returns "April 9" from net_worth.start_date when
 // it is sent, else "April" from the first month with a value, or null when tracking covers the
@@ -77,7 +126,7 @@ export function netWorthSince(d) {
 //   plan       spend against plan over completed months only (the month in progress has its
 //              full plan but only part of its spend, so counting it would flatter the year):
 //              { spend, planned, pct, months, monthsUnder }, or null
-//   savings    { ratePct }, or null
+//   savings    savingsDetail(d), or null
 //   netWorth   { latest, change, since } where change runs from net_worth.start (since is
 //              "April 9" when tracking began after January 1, else null), or null
 //   topFlexible  the biggest category outside fixed bills, or null
@@ -99,12 +148,12 @@ export function moneyGlance(d) {
         }
       : null;
 
-  const rate = money.totals?.savings_rate_pct;
-  const savings = isNum(rate) ? { ratePct: rate } : null;
+  const savings = savingsDetail(d);
 
   const nw = money.net_worth ?? {};
   const change = isNum(nw.latest) && isNum(nw.start) ? nw.latest - nw.start : isNum(nw.change) ? nw.change : null;
-  const netWorth = isNum(nw.latest) ? { latest: nw.latest, change, since: netWorthSince(d) } : null;
+  const start = isNum(nw.start) ? nw.start : isNum(nw.latest) && isNum(change) ? nw.latest - change : null;
+  const netWorth = isNum(nw.latest) ? { latest: nw.latest, start, change, since: netWorthSince(d) } : null;
 
   if (!plan && !savings && !netWorth) return null;
   return { plan, savings, netWorth, topFlexible: topFlexibleCategory(d) };

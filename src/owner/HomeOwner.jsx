@@ -69,7 +69,10 @@ export function OwnerSwitch({ state, store }) {
   );
 }
 
-function MoneyTile({ icon: Icon, app, children }) {
+// The three money tiles share one shape, so they stay the same height side by side on desktop and
+// stacked on a phone: the number, a text slot of up to two lines, a picture slot of a fixed
+// height, and a caption slot of up to two lines.
+function MoneyTile({ icon: Icon, app, value, text, picture, caption }) {
   return (
     <div className="relative flex flex-col overflow-hidden rounded-xl border border-accent/25 bg-surface p-5 sm:p-6 md:order-5 md:col-span-4">
       <p className="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-text-muted sm:text-xs">
@@ -79,13 +82,48 @@ function MoneyTile({ icon: Icon, app, children }) {
           <PrivateLabel />
         </span>
       </p>
-      {children}
+      <p className="text-4xl font-extrabold tabular-nums leading-none text-text-primary sm:text-5xl">{value}</p>
+      <p className="mt-2 min-h-[2.5rem] text-sm leading-5 text-text-muted">{text}</p>
+      <div className="mt-auto flex h-12 items-end pt-3" aria-hidden="true">
+        {picture}
+      </div>
+      <p className="mt-2 min-h-[2rem] text-xs leading-4 text-text-muted">{caption}</p>
     </div>
   );
 }
 
-function Big({ children }) {
-  return <p className="text-4xl font-extrabold tabular-nums leading-none text-text-primary sm:text-5xl">{children}</p>;
+function PlanBar({ plan }) {
+  return (
+    <span className="block h-1.5 w-full overflow-hidden rounded-full bg-border">
+      <span
+        className={`block h-full rounded-full ${plan.spend > plan.planned ? "bg-accent" : "bg-[#5a5a5a]"}`}
+        style={{ width: `${Math.max(2, Math.min(100, (plan.spend / plan.planned) * 100))}%` }}
+      />
+    </span>
+  );
+}
+
+// Savings rate by month; the month in progress is dimmer, as in the wrap's Money chapter.
+function SavingsBars({ months }) {
+  const byMonth = new Map(months.map((m) => [m.month, m]));
+  const max = Math.max(1, ...months.map((m) => m.ratePct));
+  return (
+    <span className="flex h-full w-full items-end gap-1">
+      {Array.from({ length: 12 }, (_, i) => i + 1).map((month) => {
+        const m = byMonth.get(month);
+        if (!m) return <span key={month} className="h-px flex-1 bg-border" />;
+        return (
+          <span
+            key={month}
+            data-month={month}
+            data-partial={m.partial ? "" : undefined}
+            className={`flex-1 rounded-t-[2px] ${m.ratePct > 0 ? "bg-accent/75" : "bg-border"} ${m.partial ? "opacity-45" : ""}`}
+            style={{ height: `${m.ratePct > 0 ? Math.max(8, (m.ratePct / max) * 100) : 6}%` }}
+          />
+        );
+      })}
+    </span>
+  );
 }
 
 function Sparkline({ monthly }) {
@@ -98,68 +136,83 @@ function Sparkline({ monthly }) {
     .map((m, i) => `${i ? "L" : "M"}${(((m.month - 1) / 11) * 100).toFixed(2)},${(22 - ((m.value - min) / span) * 20).toFixed(2)}`)
     .join(" ");
   return (
-    <svg viewBox="0 0 100 24" preserveAspectRatio="none" className="mt-auto h-10 w-full overflow-visible pt-4" aria-hidden="true">
+    <svg viewBox="0 0 100 24" preserveAspectRatio="none" className="h-full w-full overflow-visible">
       <path d={d} fill="none" stroke="#3b82f6" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
     </svg>
   );
 }
 
 // Three tiles under the public bento: spend against plan (completed months only, as in the
-// wrap), the savings rate, and net worth with its change since tracking started.
+// wrap), the savings rate, and net worth with its change since tracking started. The figures and
+// the savings lines come from src/owner/money.js, shared with the wrap's At a glance finale.
 export function MoneyTiles({ data, block }) {
-  const d = { ...data, private: block };
-  const glance = moneyGlance(d);
+  const glance = moneyGlance({ ...data, private: block });
   if (!glance) return null;
   const { plan, savings, netWorth, topFlexible } = glance;
   const final = data.is_partial === false;
   const span = netWorth?.since ? `since ${netWorth.since}` : final ? `in ${data.year}` : "this year";
+  const moved = typeof netWorth?.change === "number" && Math.round(netWorth.change) !== 0;
 
   return (
     <>
       {plan && (
-        <MoneyTile icon={Wallet} app="BatchFlow">
-          <Big>{pct(plan.pct)}</Big>
-          <p className="mt-2 text-sm text-text-muted">
-            of plan spent: {money(plan.spend)} of {money(plan.planned)} over {plan.months}
-            {final ? "" : " full"} {plural(plan.months, "month")}
-          </p>
-          <span className="mt-auto block pt-4" aria-hidden="true">
-            <span className="block h-1.5 overflow-hidden rounded-full bg-border">
-              <span
-                className={`block h-full rounded-full ${plan.spend > plan.planned ? "bg-accent" : "bg-[#5a5a5a]"}`}
-                style={{ width: `${Math.max(2, Math.min(100, (plan.spend / plan.planned) * 100))}%` }}
-              />
-            </span>
-          </span>
-          <p className="mt-2 text-xs text-text-muted">
-            {plan.monthsUnder} of {plan.months} months under plan
-            {topFlexible ? `. Outside fixed bills, ${topFlexible.category} led.` : "."}
-          </p>
-        </MoneyTile>
+        <MoneyTile
+          icon={Wallet}
+          app="BatchFlow"
+          value={pct(plan.pct)}
+          text={`of plan spent: ${money(plan.spend)} of ${money(plan.planned)} over ${plan.months}${final ? "" : " full"} ${plural(plan.months, "month")}`}
+          picture={<PlanBar plan={plan} />}
+          caption={`${plan.monthsUnder} of ${plan.months} months under plan${topFlexible ? `. Outside fixed bills, ${topFlexible.category} led.` : "."}`}
+        />
       )}
       {savings && (
-        <MoneyTile icon={PiggyBank} app="BatchFlow">
-          <Big>{pct(savings.ratePct, 1)}</Big>
-          <p className="mt-2 text-sm text-text-muted">of income saved{final ? "" : " so far"}</p>
-        </MoneyTile>
+        <MoneyTile
+          icon={PiggyBank}
+          app="BatchFlow"
+          value={pct(savings.ratePct, 1)}
+          text={
+            <>
+              of income saved{final ? "" : " so far"}
+              {savings.amounts && (
+                <>
+                  <br />
+                  <span className="font-semibold text-text-primary">{savings.amounts}</span>
+                </>
+              )}
+            </>
+          }
+          picture={savings.monthly.length > 1 ? <SavingsBars months={savings.monthly} /> : null}
+          caption={savings.bestLine}
+        />
       )}
       {netWorth && (
-        <MoneyTile icon={Landmark} app="BatchFolio">
-          <Big>{money(netWorth.latest)}</Big>
-          <p className="mt-2 text-sm text-text-muted">
-            net worth
-            {typeof netWorth.change === "number" && Math.round(netWorth.change) !== 0 && (
-              <>
-                ,{" "}
-                <span className={netWorth.change > 0 ? "font-semibold text-accent" : "font-semibold text-text-primary"}>
-                  {netWorth.change > 0 ? "up" : "down"} {money(Math.abs(netWorth.change))}
-                </span>{" "}
-                {span}
-              </>
-            )}
-          </p>
-          <Sparkline monthly={block?.money?.net_worth?.monthly ?? []} />
-        </MoneyTile>
+        <MoneyTile
+          icon={Landmark}
+          app="BatchFolio"
+          value={money(netWorth.latest)}
+          text={
+            <>
+              net worth
+              {moved && (
+                <>
+                  ,{" "}
+                  <span className={netWorth.change > 0 ? "font-semibold text-accent" : "font-semibold text-text-primary"}>
+                    {netWorth.change > 0 ? "up" : "down"} {money(Math.abs(netWorth.change))}
+                  </span>{" "}
+                  {span}
+                </>
+              )}
+            </>
+          }
+          picture={<Sparkline monthly={block?.money?.net_worth?.monthly ?? []} />}
+          caption={
+            typeof netWorth.start === "number"
+              ? netWorth.since
+                ? `Started at ${money(netWorth.start)} on ${netWorth.since}, when tracking began.`
+                : `Started the year at ${money(netWorth.start)}.`
+              : null
+          }
+        />
       )}
     </>
   );

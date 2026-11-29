@@ -65,18 +65,33 @@ describe("public tiles", () => {
 describe("private tiles", () => {
   it("adds BatchFlow and BatchFolio on the sample, completed months only", () => {
     const tiles = glance(withPrivate(fixture));
-    expect(tiles.map((t) => t.id)).toEqual(["workouts", "titles", "countries", "data-points", "flow", "folio"]);
+    expect(tiles.map((t) => t.id)).toEqual(["workouts", "titles", "countries", "data-points", "flow", "savings", "folio"]);
     expect(brief(tiles.filter((t) => t.private))).toEqual([
       {
         id: "flow",
         value: "99%",
         label: "of plan spent",
         detail: "$21,700 of $22,000 over ten full months",
-        extra: "28.8% of income saved",
+        extra: undefined,
+        chips: undefined,
+      },
+      {
+        id: "savings",
+        value: "28.8%",
+        label: "of income saved so far",
+        detail: "$9,500 saved of $33,000 income",
+        extra: "Best month: March, 36.7%",
         chips: undefined,
       },
       { id: "folio", value: "$48,000", label: "net worth", detail: "Up $9,000 this year", extra: undefined, chips: undefined },
     ]);
+  });
+
+  it("charts every month's savings rate, the month in progress marked partial", () => {
+    const { savingsMonths } = glance(withPrivate(fixture)).find((t) => t.id === "savings");
+    expect(savingsMonths.map((m) => m.month)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    // as_of is in November: November is partial, so its 40% never counts as the best month.
+    expect(savingsMonths.filter((m) => m.partial)).toEqual([{ month: 11, ratePct: 40, partial: true }]);
   });
 
   it("matches the Money chapter's plan figure", () => {
@@ -84,9 +99,14 @@ describe("private tiles", () => {
     expect(insight(d, "spend-vs-plan")).toContain(`${glance(d).find((t) => t.id === "flow").value} of the`);
   });
 
-  it("speaks for a frozen year", () => {
+  it("speaks for a frozen year, with no partial month", () => {
     const tiles = glance(withPrivate(fixture2025)).filter((t) => t.private);
-    expect(tiles.map((t) => t.detail)).toEqual(["$23,500 of $24,200 over eleven months", "Up $9,000 in 2025"]);
+    expect(tiles.map((t) => t.detail)).toEqual(["$23,500 of $24,200 over eleven months", "$9,500 saved of $33,000 income", "Up $9,000 in 2025"]);
+    const savings = tiles.find((t) => t.id === "savings");
+    expect(savings.label).toBe("of income saved");
+    // A final year has no month in progress, so November's 40% is the best month.
+    expect(savings.extra).toBe("Best month: November, 40%");
+    expect(savings.savingsMonths.some((m) => m.partial)).toBe(false);
   });
 
   it("runs net worth from its start date when tracking began mid-year", () => {

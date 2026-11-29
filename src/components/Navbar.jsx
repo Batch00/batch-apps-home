@@ -1,39 +1,48 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useSyncExternalStore } from "react";
 import { Menu, X } from "lucide-react";
+import { SECTION_IDS, navLinks } from "./navLinks";
+
+// The year in numbers (#ytd) renders only once its data loads, and not at all on an error, so
+// its nav link waits for the section to exist.
+function subscribeToDom(onChange) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.body, { childList: true, subtree: true });
+  return () => observer.disconnect();
+}
+
+function useSectionPresent(id) {
+  return useSyncExternalStore(
+    subscribeToDom,
+    () => Boolean(document.getElementById(id)),
+    () => false
+  );
+}
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("");
+  const ytdPresent = useSectionPresent("ytd");
 
-  const links = [
-    { label: "Apps", href: "#apps", id: "apps" },
-    { label: "About", href: "#about", id: "about" },
-    { label: "Contact", href: "#contact", id: "contact" },
-  ];
+  const links = navLinks(ytdPresent);
 
+  // A section is active while it crosses the middle of the viewport. A fixed share of the
+  // section (the old 30% threshold) never shows for sections taller than about three screens,
+  // which the YTD bento is on a phone.
   useEffect(() => {
-    const sectionIds = ["apps", "about", "contact"];
-    const observers = [];
-
-    sectionIds.forEach((id) => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) setActiveSection(entry.target.id);
+        }
+      },
+      { rootMargin: "-50% 0px -50% 0px" }
+    );
+    for (const id of SECTION_IDS) {
       const el = document.getElementById(id);
-      if (!el) return;
-
-      const observer = new IntersectionObserver(
-        ([entry]) => {
-          if (entry.isIntersecting) {
-            setActiveSection(id);
-          }
-        },
-        { threshold: 0.3 }
-      );
-
-      observer.observe(el);
-      observers.push(observer);
-    });
-
-    return () => observers.forEach((o) => o.disconnect());
-  }, []);
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
+  }, [ytdPresent]);
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-[#0a0a0a]/80 backdrop-blur-md border-b border-[#1f1f1f]">

@@ -52,6 +52,12 @@ describe("the home YTD section", () => {
     expect(html).toContain("99%");
     expect(html).toMatch(/\$21,700 of \$22,000 over 10 full months/);
     expect(html).toContain("28.8%");
+    expect(html).toContain("$9,500 saved of $33,000 income");
+    expect(html).toContain("Best month: March, 36.7%");
+    // Eleven monthly savings bars, November (the month in progress) dimmer.
+    expect(html.match(/data-month="/g)).toHaveLength(11);
+    expect(html).toMatch(/data-month="11" data-partial=""[^>]*opacity-45/);
+    expect(html).not.toMatch(/data-month="3" data-partial/);
     expect(html).toContain("$48,000");
     expect(html).toMatch(/up \$9,000/);
     expect(html).toContain("Outside fixed bills, Groceries led.");
