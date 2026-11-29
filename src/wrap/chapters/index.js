@@ -3,6 +3,7 @@ import Travel from "./Travel";
 import Fitness from "./Fitness";
 import FilmTv from "./FilmTv";
 import Patterns from "./Patterns";
+import Glance from "./Glance";
 import Closing from "./Closing";
 import Money from "./Money";
 import Trips from "./Trips";
@@ -55,6 +56,9 @@ export const CHAPTERS = [
   { id: "patterns", label: "Patterns", length: 2.2, Component: Patterns, stops: () => [0.5] },
   // Private: the cross-app timeline, one beat.
   { id: "timeline", label: "Timeline", length: 2.2, Component: Timeline, private: true, stops: () => [0.5] },
+  // The finale: every app's headline numbers on one screen (BatchFlow and BatchFolio tiles in the
+  // private view), one beat, just before Closing.
+  { id: "glance", label: "At a glance", length: 1.8, Component: Glance, stops: () => [0.5] },
   { id: "closing", label: "Closing", length: 1.2, Component: Closing, stops: () => [1] },
 ];
 

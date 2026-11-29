@@ -9,7 +9,7 @@ const auth = {
   getSession: vi.fn(),
   signOut: vi.fn(async () => ({ error: null })),
 };
-vi.mock("../../lib/supabase.js", () => ({ supabase: { auth } }));
+vi.mock("../lib/supabase.js", () => ({ supabase: { auth } }));
 
 const { API_MARKER, SignInError, loadStoredSession, signInAndLoad } = await import("./session.js");
 
@@ -131,5 +131,40 @@ describe("loadStoredSession (after a reload)", () => {
     fetchMock.mockResolvedValueOnce(response(403, { error: "This view is for the owner only" }));
     expect(await loadStoredSession(2026)).toEqual({ status: "idle" });
     expect(auth.signOut).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the owner flag the home page reads", () => {
+  let storage;
+  beforeEach(async () => {
+    const { installStorage } = await import("./testStorage.js");
+    storage = installStorage();
+  });
+  afterEach(async () => {
+    const { removeStorage } = await import("./testStorage.js");
+    removeStorage();
+  });
+
+  it("is set only once the API confirms the owner, and cleared when it refuses", async () => {
+    await signInAndLoad(2026, "owner@example.test", "pw");
+    expect(storage.get("batchwrap:owner")).toBe("1");
+
+    fetchMock.mockResolvedValueOnce(response(403, { error: "This view is for the owner only" }));
+    await loadStoredSession(2026);
+    expect(storage.has("batchwrap:owner")).toBe(false);
+  });
+
+  it("is left alone when the private view only failed to load", async () => {
+    storage.set("batchwrap:owner", "1");
+    fetchMock.mockResolvedValueOnce(response(500, { error: "Internal server error" }));
+    await loadStoredSession(2026);
+    expect(storage.get("batchwrap:owner")).toBe("1");
+  });
+
+  it("is cleared when the stored session has gone", async () => {
+    storage.set("batchwrap:owner", "1");
+    auth.getSession.mockResolvedValueOnce({ data: { session: null } });
+    await loadStoredSession(2026);
+    expect(storage.has("batchwrap:owner")).toBe(false);
   });
 });

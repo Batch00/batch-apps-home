@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
 import WrapRoute from './WrapRoute.jsx'
+import OwnerRoute from './OwnerRoute.jsx'
+import { isOwnerPath } from './lib/ownerDevice'
 import { wrapAliasTarget, wrapYearFromPath } from './lib/ytd'
 
 // /wrap is the current year's wrap: swap the address for /<year> before rendering, so the page,
@@ -12,12 +14,14 @@ if (aliasTarget) {
   window.history.replaceState(null, '', aliasTarget + window.location.search + window.location.hash)
 }
 
-// No router: /<year> renders the BatchWrap year in review, everything else is the home page.
+// No router: /<year> renders the BatchWrap year in review, /owner the unlinked owner sign-in,
+// everything else is the home page.
 const wrapYear = wrapYearFromPath(window.location.pathname)
+const ownerPage = !wrapYear && isOwnerPath(window.location.pathname)
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    {wrapYear ? <WrapRoute year={wrapYear} /> : <App />}
+    {wrapYear ? <WrapRoute year={wrapYear} /> : ownerPage ? <OwnerRoute /> : <App />}
   </StrictMode>,
 )
 

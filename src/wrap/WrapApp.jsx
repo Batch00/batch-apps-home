@@ -10,7 +10,6 @@ import { ChapterRail, TopBar } from "./components/Chrome";
 import { restoreScrollAnchor } from "./engine/scrollAnchor";
 import { yearState } from "./format";
 import { OwnerProvider } from "./owner/OwnerProvider";
-import { SignInDialog } from "./owner/SignInDialog";
 import { useOwner } from "./owner/ownerContext";
 
 const STORY_ORDER = CHAPTERS.map((chapter) => chapter.id);
@@ -150,7 +149,6 @@ export default function WrapApp({ year }) {
     <div className="wrap-root min-h-stage bg-background font-sans text-text-primary" data-motion={reduced ? "reduce" : "full"}>
       <OwnerProvider year={year}>
         <Content year={year} result={result} reduced={reduced} onRetry={retry} />
-        <SignInDialog />
       </OwnerProvider>
     </div>
   );

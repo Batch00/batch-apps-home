@@ -5,6 +5,8 @@
     { "source": "/:year(\\d{4})/", "destination": "/wrap.html" },
     { "source": "/wrap", "destination": "/wrap.html" },
     { "source": "/wrap/", "destination": "/wrap.html" },
+    { "source": "/owner", "destination": "/owner.html" },
+    { "source": "/owner/", "destination": "/owner.html" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],
   "headers": [
@@ -16,6 +18,13 @@
       "source": "/manifest.webmanifest",
       "headers": [
         { "key": "Content-Type", "value": "application/manifest+json" },
+        { "key": "Cache-Control", "value": "no-cache" }
+      ]
+    },
+    {
+      "source": "/owner(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
         { "key": "Cache-Control", "value": "no-cache" }
       ]
     }

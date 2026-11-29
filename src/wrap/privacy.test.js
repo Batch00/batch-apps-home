@@ -65,7 +65,7 @@ function filesUnder(dir, test) {
 // Source files that ship (tests are not bundled).
 const isShipped = (path) => /\.(js|jsx)$/.test(path) && !/\.test\.js$/.test(path);
 
-const PUBLIC_IDS = ["opening", "travel", "fitness", "film-tv", "patterns", "closing"];
+const PUBLIC_IDS = ["opening", "travel", "fitness", "film-tv", "patterns", "glance", "closing"];
 const PRIVATE_IDS = ["trips", "training", "money", "timeline"];
 
 describe("public fixtures", () => {
@@ -100,7 +100,7 @@ describe("the chapter list", () => {
 
   it("adds the private chapters only with the private block", () => {
     const ids = chaptersFor({ ...fixture, private: sample.private }).map((c) => c.id);
-    expect(ids).toEqual(["opening", "travel", "trips", "fitness", "training", "film-tv", "money", "patterns", "timeline", "closing"]);
+    expect(ids).toEqual(["opening", "travel", "trips", "fitness", "training", "film-tv", "money", "patterns", "timeline", "glance", "closing"]);
   });
 
   it("marks exactly the private chapters as private", () => {

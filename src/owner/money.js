@@ -1,0 +1,111 @@
+// Money figures from the private block, shared by the wrap (the Money chapter, its lines in
+// insights.js and the At a glance finale) and the home page's owner tiles, so every place that
+// shows "spend vs plan" or "net worth" computes it the same way.
+//
+// Every function takes the page's data: the public payload with the private block added as
+// data.private (only in the signed-in owner's private view). Without it they return null or [].
+// Spending is budget_spend (BatchFlow, Savings excluded); it is never added to trip spend.
+
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+
+export function priv(d) {
+  return d?.private && typeof d.private === "object" ? d.private : null;
+}
+
+function sum(list, key) {
+  return list.reduce((total, item) => total + num(item[key]), 0);
+}
+
+// Months that are over: every month of a final year, else the months before the refresh month,
+// whose figures can still change.
+export function fullMonths(d, list) {
+  if (d.is_partial === false) return list;
+  const asOfMonth = Number(/^\d{4}-(\d{2})/.exec(d.as_of ?? "")?.[1]) || 13;
+  return list.filter((m) => m.month < asOfMonth);
+}
+
+export function spendMonths(d) {
+  return (priv(d)?.money?.monthly ?? []).filter((m) => m && Number.isInteger(m.month) && isNum(m.spend));
+}
+
+export function plannedMonths(d) {
+  return spendMonths(d).filter((m) => num(m.planned) > 0);
+}
+
+// Bills paid in one go reach 100% of plan early in the month, so they never lead the "where it
+// went" line. BatchBrain sends its list as money.fixed_bill_categories (migration 0019, from
+// brain.config); a per-category is_fixed_bill flag wins over it, and this default only applies
+// when neither is sent. Student Loans is not fixed: its amount varies by month.
+export const DEFAULT_FIXED_BILLS = ["Insurance", "Taxes"];
+
+export function isFixedBill(d, category) {
+  if (typeof category?.is_fixed_bill === "boolean") return category.is_fixed_bill;
+  const list = priv(d)?.money?.fixed_bill_categories;
+  const names = Array.isArray(list) ? list : DEFAULT_FIXED_BILLS;
+  const name = String(category?.category ?? "").toLowerCase();
+  return names.some((n) => String(n).toLowerCase() === name);
+}
+
+// The biggest category that is not a fixed bill.
+export function topFlexibleCategory(d) {
+  return (priv(d)?.money?.top_categories ?? []).find((c) => num(c.spend) > 0 && !isFixedBill(d, c)) ?? null;
+}
+
+// When the year's first net worth snapshot came after January 1 (BatchFolio began mid-year),
+// BatchBrain's net_worth.start is that snapshot. Returns "April 9" from net_worth.start_date when
+// it is sent, else "April" from the first month with a value, or null when tracking covers the
+// whole year.
+export function netWorthSince(d) {
+  const nw = priv(d)?.money?.net_worth ?? {};
+  const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(nw.start_date ?? "");
+  if (date) {
+    const [year, month, day] = [Number(date[1]), Number(date[2]), Number(date[3])];
+    if (year !== d.year || (month === 1 && day === 1)) return null;
+    return `${MONTHS[month - 1]} ${day}`;
+  }
+  const first = (nw.monthly ?? []).find((m) => m && Number.isInteger(m.month) && isNum(m.value));
+  return first && first.month > 1 ? MONTHS[first.month - 1] : null;
+}
+
+// The headline money numbers, for the At a glance finale and the home page's owner tiles.
+//   plan       spend against plan over completed months only (the month in progress has its
+//              full plan but only part of its spend, so counting it would flatter the year):
+//              { spend, planned, pct, months, monthsUnder }, or null
+//   savings    { ratePct }, or null
+//   netWorth   { latest, change, since } where change runs from net_worth.start (since is
+//              "April 9" when tracking began after January 1, else null), or null
+//   topFlexible  the biggest category outside fixed bills, or null
+export function moneyGlance(d) {
+  const money = priv(d)?.money;
+  if (!money) return null;
+
+  const done = fullMonths(d, plannedMonths(d));
+  const planned = sum(done, "planned");
+  const spend = sum(done, "spend");
+  const plan =
+    done.length > 0 && planned > 0
+      ? {
+          spend,
+          planned,
+          pct: Math.round((spend / planned) * 100),
+          months: done.length,
+          monthsUnder: done.filter((m) => m.spend <= m.planned).length,
+        }
+      : null;
+
+  const rate = money.totals?.savings_rate_pct;
+  const savings = isNum(rate) ? { ratePct: rate } : null;
+
+  const nw = money.net_worth ?? {};
+  const change = isNum(nw.latest) && isNum(nw.start) ? nw.latest - nw.start : isNum(nw.change) ? nw.change : null;
+  const netWorth = isNum(nw.latest) ? { latest: nw.latest, change, since: netWorthSince(d) } : null;
+
+  if (!plan && !savings && !netWorth) return null;
+  return { plan, savings, netWorth, topFlexible: topFlexibleCategory(d) };
+}

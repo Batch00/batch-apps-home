@@ -1,6 +1,8 @@
 import { createContext, useContext } from "react";
 
-// The owner's sign-in state, shared by the top bar, the closing chapter and the story.
+// The owner's sign-in state, shared by the top bar, the closing chapter and the story. Signing in
+// happens on the /owner page (OwnerPage.jsx); the wrap only picks up a session stored on this
+// device.
 //   status       "idle" (signed out), "checking", "owner" (private block loaded) or
 //                "unavailable" (signed in, but the private view could not load)
 //   view         "private" or "public": the owner's choice, remembered on this device
@@ -13,10 +15,6 @@ export const OwnerContext = createContext({
   showPrivate: false,
   block: null,
   settled: true,
-  dialogOpen: false,
-  openSignIn: () => {},
-  closeSignIn: () => {},
-  signIn: async () => ({ ok: false }),
   signOut: async () => {},
   setView: () => {},
   retry: () => {},

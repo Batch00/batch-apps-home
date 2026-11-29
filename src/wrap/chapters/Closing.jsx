@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Chapter, Frame } from "../components/Chapter";
 import { Reveal } from "../components/motion";
 import { FIRST_WRAP_YEAR, currentYear, formatAsOf } from "../../lib/ytd";
-import { ClosingOwnerNote, ClosingSignIn } from "../owner/OwnerControls";
+import { ClosingOwnerNote } from "../owner/OwnerControls";
 
 export default function Closing({ data, meta, state }) {
   const asOf = formatAsOf(data.as_of);
@@ -74,7 +74,6 @@ export default function Closing({ data, meta, state }) {
               Back to Batch Apps
             </a>
           </nav>
-          <ClosingSignIn />
         </Reveal>
       </Frame>
     </Chapter>

@@ -15,6 +15,20 @@
 
 import { countryName, listOf, newPlaces, stateName } from "../lib/regions.js";
 import { formatMoney, formatNumber, formatPercent, monthName, plural } from "./format.js";
+import {
+  DEFAULT_FIXED_BILLS,
+  fullMonths,
+  isFixedBill,
+  moneyGlance,
+  netWorthSince,
+  plannedMonths,
+  priv,
+  spendMonths,
+  topFlexibleCategory,
+} from "../owner/money.js";
+
+// The fixed-bill and net worth rules live with the other money math in src/owner/money.js.
+export { DEFAULT_FIXED_BILLS, isFixedBill, netWorthSince };
 
 const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 
@@ -273,28 +287,7 @@ export const RULES = [
   },
 ];
 
-// Private view helpers. The private block, or an empty one, so rules can read it safely.
-function priv(d) {
-  return d?.private && typeof d.private === "object" ? d.private : null;
-}
-
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
-
-// Months that are over: every month of a final year, else the months before the refresh month,
-// whose figures can still change.
-function fullMonths(d, list) {
-  if (d.is_partial === false) return list;
-  const asOfMonth = Number(/^\d{4}-(\d{2})/.exec(d.as_of ?? "")?.[1]) || 13;
-  return list.filter((m) => m.month < asOfMonth);
-}
-
-function spendMonths(d) {
-  return (priv(d)?.money?.monthly ?? []).filter((m) => m && Number.isInteger(m.month) && isNum(m.spend));
-}
-
-function plannedMonths(d) {
-  return spendMonths(d).filter((m) => num(m.planned) > 0);
-}
 
 function soFar(d) {
   return d.is_partial === false ? "" : " so far";
@@ -318,40 +311,6 @@ function timelineTotals(d) {
   return timelineWithoutEpisodes(d).map((m) => ({ month: m.month, total: num(m.batchburn) + num(m.batchflix) + num(m.batchport) }));
 }
 
-// Bills paid in one go reach 100% of plan early in the month, so they never lead the "where it
-// went" line. BatchBrain sends its list as money.fixed_bill_categories (migration 0019, from
-// brain.config); a per-category is_fixed_bill flag wins over it, and this default only applies
-// when neither is sent. Student Loans is not fixed: its amount varies by month.
-export const DEFAULT_FIXED_BILLS = ["Insurance", "Taxes"];
-
-export function isFixedBill(d, category) {
-  if (typeof category?.is_fixed_bill === "boolean") return category.is_fixed_bill;
-  const list = priv(d)?.money?.fixed_bill_categories;
-  const names = Array.isArray(list) ? list : DEFAULT_FIXED_BILLS;
-  const name = String(category?.category ?? "").toLowerCase();
-  return names.some((n) => String(n).toLowerCase() === name);
-}
-
-// When the year's first net worth snapshot came after January 1 (BatchFolio began mid-year),
-// BatchBrain's net_worth.start is that snapshot. Returns "April 9" from net_worth.start_date when
-// it is sent, else "April" from the first month with a value, or null when tracking covers the
-// whole year.
-export function netWorthSince(d) {
-  const nw = priv(d)?.money?.net_worth ?? {};
-  const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(nw.start_date ?? "");
-  if (date) {
-    const [year, month, day] = [Number(date[1]), Number(date[2]), Number(date[3])];
-    if (year !== d.year || (month === 1 && day === 1)) return null;
-    return `${monthName(month)} ${day}`;
-  }
-  const first = (nw.monthly ?? []).find((m) => m && Number.isInteger(m.month) && isNum(m.value));
-  return first && first.month > 1 ? monthName(first.month) : null;
-}
-
-function topFlexibleCategory(d) {
-  return (priv(d)?.money?.top_categories ?? []).find((c) => num(c.spend) > 0 && !isFixedBill(d, c)) ?? null;
-}
-
 function strengthSessions(d) {
   return sum(priv(d)?.fitness_private?.strength ?? [], "sessions");
 }
@@ -368,14 +327,13 @@ export const PRIVATE_RULES = [
     chapter: "money",
     // Completed months only: the month in progress has its full plan but only part of its spend,
     // so counting it would flatter the year to date.
-    eligible: (d) => num(priv(d)?.money?.totals?.spend) > 0 && fullMonths(d, plannedMonths(d)).length > 0,
+    // The same figure as the At a glance tile (moneyGlance in src/owner/money.js).
+    eligible: (d) => num(priv(d)?.money?.totals?.spend) > 0 && moneyGlance(d)?.plan != null,
     line: (d) => {
-      const done = fullMonths(d, plannedMonths(d));
-      const plan = sum(done, "planned");
-      const share = Math.round((sum(done, "spend") / plan) * 100);
+      const { pct, planned, months: done } = moneyGlance(d).plan;
       return d.is_partial === false
-        ? `Spending ran at ${share}% of the ${formatMoney(plan)} plan.`
-        : `Through ${count(done.length)} full ${plural(done.length, "month")}, spending ran at ${share}% of the ${formatMoney(plan)} plan.`;
+        ? `Spending ran at ${pct}% of the ${formatMoney(planned)} plan.`
+        : `Through ${count(done)} full ${plural(done, "month")}, spending ran at ${pct}% of the ${formatMoney(planned)} plan.`;
     },
   },
   {
@@ -549,6 +507,115 @@ export function insight(data, id) {
   return insights(data).find((line) => line.id === id)?.text ?? null;
 }
 
+// The At a glance finale: one tile per app, each a headline number with a short caption, in the
+// order the chapter lays them out. Public tiles read the public payload only. The two private
+// tiles (BatchFlow, BatchFolio) come from moneyGlance (src/owner/money.js), so they need
+// data.private and use the same completed-month plan and net worth rules as the Money chapter.
+// Each tile: { id, app, value, label, detail, private } plus what its picture needs.
+const MAX_GLANCE_CHIPS = 6;
+const MAX_GLANCE_CHIPS_SHORT = 2;
+
+export function glance(d) {
+  const t = d?.totals ?? {};
+  const final = d?.is_partial === false;
+  const tiles = [];
+
+  if (num(t.workouts) > 0) {
+    tiles.push({
+      id: "workouts",
+      app: "BatchBurn",
+      value: formatNumber(t.workouts),
+      label: plural(t.workouts, "workout"),
+      detail: num(t.active_hours) > 0 ? `${formatNumber(t.active_hours, 1)} active hours` : null,
+      weekly: (d.weekly ?? []).filter((w) => w && Number.isInteger(w.week)),
+    });
+  }
+
+  if (num(t.titles) > 0) {
+    const top = (d.media?.top_titles ?? [])[0] ?? null;
+    tiles.push({
+      id: "titles",
+      app: "BatchFlix",
+      value: formatNumber(t.titles),
+      label: plural(t.titles, "title"),
+      detail: top ? `Top rated: ${top.title}` : null,
+      poster: top,
+    });
+  }
+
+  if (num(t.countries) > 0) {
+    const fresh = newPlaces(d);
+    const names = [...fresh.countries.map(countryName), ...fresh.states.map(stateName)];
+    const capped = (max) => {
+      const list = names.slice(0, max);
+      if (names.length > list.length) list.push(`+${names.length - list.length} more`);
+      return list;
+    };
+    const chips = capped(MAX_GLANCE_CHIPS);
+    tiles.push({
+      id: "countries",
+      app: "BatchPort",
+      value: formatNumber(t.countries),
+      label: plural(t.countries, "country", "countries"),
+      detail: chips.length ? "New this year" : null,
+      chips,
+      // Phones give this tile half the width: two names, then the count.
+      chipsShort: capped(MAX_GLANCE_CHIPS_SHORT),
+    });
+  }
+
+  if (num(t.data_points) > 0) {
+    const days = final ? daysInYear(d.year) : dayOfYear(d.as_of);
+    tiles.push({
+      id: "data-points",
+      app: "BatchBrain",
+      value: formatNumber(t.data_points),
+      label: "data points",
+      detail: days ? `About ${formatNumber(t.data_points / days, 1)} a day` : null,
+    });
+  }
+
+  const money = moneyGlance(d);
+  if (money?.plan || money?.savings) {
+    const { plan, savings } = money;
+    const saved = savings ? `${formatPercent(savings.ratePct, 1)} of income saved` : null;
+    tiles.push({
+      id: "flow",
+      app: "BatchFlow",
+      private: true,
+      value: plan ? formatPercent(plan.pct) : formatPercent(savings.ratePct, 1),
+      label: plan ? "of plan spent" : "of income saved",
+      detail: plan
+        ? `${formatMoney(plan.spend)} of ${formatMoney(plan.planned)} over ${count(plan.months)}${final ? "" : " full"} ${plural(plan.months, "month")}`
+        : null,
+      extra: plan ? saved : null,
+      plan,
+    });
+  }
+
+  if (money?.netWorth) {
+    const { latest, change, since } = money.netWorth;
+    const span = since ? `since ${since}` : final ? `in ${d.year}` : "this year";
+    tiles.push({
+      id: "folio",
+      app: "BatchFolio",
+      private: true,
+      value: formatMoney(latest),
+      label: "net worth",
+      detail:
+        isNum(change) && Math.round(change) !== 0
+          ? `${change > 0 ? "Up" : "Down"} ${formatMoney(Math.abs(change))} ${span}`
+          : isNum(change)
+            ? `Level ${span}`
+            : null,
+      change,
+      monthly: (priv(d).money.net_worth?.monthly ?? []).filter((m) => m && Number.isInteger(m.month) && isNum(m.value)),
+    });
+  }
+
+  return tiles;
+}
+
 // When a chapter has enough to show. Opening and closing always show.
 export const CHAPTER_GATES = {
   opening: () => true,
@@ -556,6 +623,8 @@ export const CHAPTER_GATES = {
   fitness: (d) => num(d.totals?.workouts) >= 10,
   "film-tv": (d) => num(d.totals?.titles) >= 10,
   patterns: (d) => months(d).length >= 3 && insights(d, "patterns").length > 0,
+  // The finale needs at least two public tiles to be worth a screen of its own.
+  glance: (d) => glance(d).filter((tile) => !tile.private).length >= 2,
   closing: () => true,
   // Private chapters: only with data.private, which only the signed-in owner's view carries.
   money: (d) => num(priv(d)?.money?.totals?.spend) > 0 && spendMonths(d).length > 0,

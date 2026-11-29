@@ -1,45 +1,18 @@
-// Owner sign-in for the private view of the wrap (/<year> only).
+// Owner sign-in and the private block, shared by the wrap (/<year>), the /owner sign-in page and
+// the home page's owner tiles. Everything in src/owner/ is loaded with import() only: the home
+// page reaches it once src/lib/ownerDevice.js says this device is the owner's.
 //
 // Supabase (src/lib/supabase.js) is loaded only when it is needed: when this device already has
-// a stored Supabase session, or when someone opens the sign-in form. Public visitors never
-// download it. The private payload lives in memory only: it is never written to localStorage,
-// sessionStorage or any cache, and the request asks for no-store as well.
+// a stored Supabase session, or when someone submits the /owner sign-in form. Public visitors
+// never download it. The private payload lives in memory only: it is never written to
+// localStorage, sessionStorage or any cache, and the request asks for no-store as well.
 
-const VIEW_KEY = "batchwrap:view";
-// supabase-js v2 stores its session under sb-<project ref>-auth-token.
-const SESSION_KEY = /^sb-.+-auth-token$/;
+import { hasStoredSession, readViewPref, rememberOwner, writeViewPref } from "../lib/ownerDevice.js";
+
+export { hasStoredSession, readViewPref, writeViewPref };
 
 function loadClient() {
-  return import("../../lib/supabase.js").then((m) => m.supabase);
-}
-
-// Whether this device remembers a Supabase session, without loading Supabase.
-export function hasStoredSession() {
-  try {
-    for (let i = 0; i < window.localStorage.length; i++) {
-      if (SESSION_KEY.test(window.localStorage.key(i) ?? "")) return true;
-    }
-  } catch {
-    // Storage blocked (private mode, a strict browser): treat as signed out.
-  }
-  return false;
-}
-
-// "public" when the owner last chose the public view on this device, else "private".
-export function readViewPref() {
-  try {
-    return window.localStorage.getItem(VIEW_KEY) === "public" ? "public" : "private";
-  } catch {
-    return "private";
-  }
-}
-
-export function writeViewPref(view) {
-  try {
-    window.localStorage.setItem(VIEW_KEY, view === "public" ? "public" : "private");
-  } catch {
-    // Not remembered on this device; the toggle still works for this visit.
-  }
+  return import("../lib/supabase.js").then((m) => m.supabase);
 }
 
 // The current access token (refreshed by supabase-js when it has expired), or null.
@@ -74,6 +47,7 @@ export async function signIn(email, password) {
 
 // Clears this device's session. Never throws: signing out must always leave the page public.
 export async function signOut() {
+  rememberOwner(false);
   try {
     const supabase = await loadClient();
     await supabase.auth.signOut({ scope: "local" });
@@ -87,7 +61,7 @@ export async function signOut() {
 // left out of production builds.
 async function devSample() {
   if (import.meta.env.DEV) {
-    const sample = await import("../fixtures/private/sample.json");
+    const sample = await import("../wrap/fixtures/private/sample.json");
     console.info("Private wrap: using the synthetic sample in development");
     return sample.default.private;
   }
@@ -172,7 +146,10 @@ async function askApi(year, token, signal) {
 export async function signInAndLoad(year, email, password, signal) {
   const token = await signIn(email, password);
   const result = await askApi(year, token, signal);
-  if (result.status === "owner") return result;
+  if (result.status === "owner") {
+    rememberOwner(true);
+    return result;
+  }
   if (result.status === "forbidden") {
     await signOut();
     return { status: "forbidden" };
@@ -187,9 +164,15 @@ export async function signInAndLoad(year, email, password, signal) {
 // or "unavailable" (session kept) when the private view could not load.
 export async function loadStoredSession(year, signal) {
   const token = await currentToken();
-  if (!token) return { status: "idle" };
+  if (!token) {
+    rememberOwner(false);
+    return { status: "idle" };
+  }
   const result = await askApi(year, token, signal);
-  if (result.status === "owner") return result;
+  if (result.status === "owner") {
+    rememberOwner(true);
+    return result;
+  }
   if (result.status === "forbidden") {
     await signOut();
     return { status: "idle" };

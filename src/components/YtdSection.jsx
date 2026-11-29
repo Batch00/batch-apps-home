@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowRight, Clapperboard, Dumbbell, Plane, Star } from "lucide-react";
 import { useFadeIn } from "../hooks/useFadeIn";
 import { FIRST_WRAP_YEAR, currentYear, formatAsOf, isUsable, loadYtd } from "../lib/ytd";
 import { countryName, newPlaces, stateName } from "../lib/regions";
+import { homeOwnerMode } from "../lib/ownerDevice";
 import DotMap from "./ytd/DotMap";
 
 const FETCH_TIMEOUT_MS = 8000;
@@ -316,8 +317,14 @@ function YearPicker({ data }) {
   );
 }
 
-function YtdBento({ data }) {
+// owner: null for every visitor (the section is exactly the public one). On a device with a
+// confirmed owner session it is { ui, store, state } from the lazy src/owner/ files: ui
+// draws the view switch on the header and, in the Private view, the money tiles.
+export function YtdBento({ data, owner = null }) {
   const ref = useFadeIn();
+  const ui = owner?.ui;
+  const ownerState = owner?.state;
+  const showPrivate = Boolean(ui && ownerState?.showPrivate);
   const asOf = formatAsOf(data.as_of);
   const top = data.media?.top_titles?.[0];
   const wrapLabel = data.is_partial ? `${data.year} so far` : `${data.year} in review`;
@@ -326,13 +333,19 @@ function YtdBento({ data }) {
     <section id="ytd" aria-labelledby="ytd-title" className="border-t border-[#1f1f1f] px-6 py-24">
       <div className="mx-auto max-w-6xl">
         <div ref={ref} className="fade-in-section">
-          <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-[#3b82f6]">{wrapLabel}</p>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#3b82f6]">
+              {wrapLabel}
+              {showPrivate && <ui.PrivateLabel />}
+            </p>
+            {ui && <ui.OwnerSwitch state={ownerState} store={owner.store} />}
+          </div>
           <h2 id="ytd-title" className="mb-2 text-3xl font-extrabold text-text-primary md:text-4xl">
             The year in numbers
           </h2>
           {/* One line from md up; free to wrap on phones. */}
           <p className="mb-10 max-w-lg text-text-muted sm:mb-12 md:max-w-2xl">
-            Pulled from the Batch Apps through BatchBrain. Real data, counts only.
+            {showPrivate ? <ui.PrivateNote /> : "Pulled from the Batch Apps through BatchBrain. Real data, counts only."}
           </p>
 
           {/* Bento: one column on phones (workouts, film, travel, then the year picker); from md a
@@ -343,6 +356,7 @@ function YtdBento({ data }) {
             <FilmTile data={data} />
             <TravelTile data={data} />
             <YearPicker data={data} />
+            {showPrivate && <ui.MoneyTiles data={data} block={ownerState.block} />}
           </div>
 
           <p className="mt-5 text-xs text-text-muted">
@@ -355,8 +369,42 @@ function YtdBento({ data }) {
   );
 }
 
+const NO_OWNER = () => () => {};
+const NO_STATE = () => null;
+
+// Loads the owner extras only on a device with a confirmed owner session (ownerDevice.js reads
+// localStorage, nothing else). Visitors and signed-out devices never import them, so they never
+// download Supabase or call the private endpoint.
+function useHomeOwner(year) {
+  const [owner, setOwner] = useState(null);
+
+  useEffect(() => {
+    if (homeOwnerMode() === "visitor") return undefined;
+    let cancelled = false;
+    let store = null;
+    Promise.all([import("../owner/HomeOwner.jsx"), import("../owner/homeOwnerStore.js")])
+      .then(([ui, { createHomeOwner }]) => {
+        if (cancelled) return;
+        store = createHomeOwner(year);
+        setOwner({ ui, store });
+        store.start();
+      })
+      .catch(() => {
+        // The owner extras failed to load: the section stays public.
+      });
+    return () => {
+      cancelled = true;
+      store?.stop();
+    };
+  }, [year]);
+
+  const state = useSyncExternalStore(owner?.store.subscribe ?? NO_OWNER, owner?.store.get ?? NO_STATE);
+  return owner && state ? { ...owner, state } : null;
+}
+
 export default function YtdSection() {
   const [data, setData] = useState(null);
+  const owner = useHomeOwner(currentYear());
 
   useEffect(() => {
     const controller = new AbortController();
@@ -378,5 +426,5 @@ export default function YtdSection() {
   }, []);
 
   if (!data) return null;
-  return <YtdBento data={data} />;
+  return <YtdBento data={data} owner={owner} />;
 }

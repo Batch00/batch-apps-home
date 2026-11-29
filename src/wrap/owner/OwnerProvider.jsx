@@ -2,31 +2,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { captureScrollAnchor } from "../engine/scrollAnchor";
 import { OwnerContext } from "./ownerContext";
 import {
-  SignInError,
   devSampleRequested,
   hasStoredSession,
   loadDevSample,
   loadStoredSession,
   readViewPref,
-  signInAndLoad,
   signOut as clearSession,
   writeViewPref,
-} from "./session";
+} from "../../owner/session";
 
 const FETCH_TIMEOUT_MS = 10000;
 // On load with a stored session, the page waits this long for the private view before showing
 // the public one, so the owner does not see the story rebuild under them.
 const SETTLE_MS = 4000;
 
-const MESSAGES = {
-  credentials: "That email and password do not match an account.",
-  rate: "Too many attempts. Wait a minute, then try again.",
-  network: "Sign-in could not reach the server. Try again in a moment.",
-  forbidden: "That account is not the owner of this page, so it has been signed out. This page stays public.",
-  unavailable: "Signed in, but the private view could not load. Try again in a moment.",
-};
-
-// Runs one of the session flows with a timeout on the private request.
+// Runs the stored-session check with a timeout on the private request.
 async function withTimeout(run) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
@@ -44,7 +34,6 @@ export function OwnerProvider({ year, children }) {
   }));
   const [view, setViewState] = useState(readViewPref);
   const [settled, setSettled] = useState(() => !hasStoredSession() && !devSampleRequested());
-  const [dialogOpen, setDialogOpen] = useState(false);
   const alive = useRef(true);
 
   useEffect(() => {
@@ -86,32 +75,9 @@ export function OwnerProvider({ year, children }) {
       if (alive.current) setSettled(true);
     });
     return () => clearTimeout(timer);
-    // Runs once on load; later checks go through signIn and retry.
+    // Runs once on load; later checks go through retry.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const signIn = useCallback(
-    async (email, password) => {
-      let result;
-      try {
-        // The token from signInWithPassword goes straight to the API (session.js).
-        result = await withTimeout((signal) => signInAndLoad(year, email, password, signal));
-      } catch (err) {
-        return { ok: false, message: MESSAGES[err instanceof SignInError ? err.kind : "network"] };
-      }
-      if (result.status === "owner") {
-        writeViewPref("private");
-        setViewState("private");
-        update({ status: "owner", block: result.block });
-        setDialogOpen(false);
-        return { ok: true };
-      }
-      // forbidden: signed out again. unavailable: still signed in, so the top bar shows a retry.
-      update({ status: result.status === "forbidden" ? "idle" : "unavailable", block: null });
-      return { ok: false, message: MESSAGES[result.status] };
-    },
-    [year, update],
-  );
 
   const signOut = useCallback(async () => {
     update({ status: "idle", block: null });
@@ -136,15 +102,11 @@ export function OwnerProvider({ year, children }) {
       view,
       showPrivate: state.status === "owner" && view === "private" && Boolean(state.block),
       settled,
-      dialogOpen,
-      openSignIn: () => setDialogOpen(true),
-      closeSignIn: () => setDialogOpen(false),
-      signIn,
       signOut,
       setView,
       retry,
     }),
-    [state, view, settled, dialogOpen, signIn, signOut, setView, retry],
+    [state, view, settled, signOut, setView, retry],
   );
 
   return <OwnerContext.Provider value={value}>{children}</OwnerContext.Provider>;
