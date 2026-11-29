@@ -5,6 +5,7 @@ import { Poster } from "../components/Poster";
 import { PrivateTag } from "../components/PrivateTag";
 import { Eyebrow } from "../components/type";
 import { glance } from "../insights";
+import { planBar } from "../../owner/money";
 
 // The finale, just before Closing: every app's headline numbers on one screen, as a bento.
 // Public view: BatchBurn, BatchFlix, BatchPort and BatchBrain. The owner's private view adds
@@ -34,29 +35,62 @@ function MiniWeeks({ weekly }) {
   );
 }
 
-// Spend against plan as one bar: full width is the plan, blue past it.
+// Spend against plan as one bar (planBar in money.js, shared with the home tile). Over plan, a
+// thin marker stands at 100% of plan and the overflow past it is a lighter blue.
 function PlanBar({ plan }) {
-  const over = plan.spend > plan.planned;
-  const width = Math.min(100, (plan.spend / plan.planned) * 100);
+  const bar = planBar(plan);
+  if (!bar) return null;
   return (
-    <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-faint sm:mt-3" aria-hidden="true">
-      <span className={`block h-full rounded-full ${over ? "bg-accent" : "bg-[#5a5a5a]"}`} style={{ width: `${Math.max(2, width)}%` }} />
+    <span className="relative mt-2 block h-1.5 sm:mt-3" aria-hidden="true" data-over={bar.over ? "" : undefined}>
+      <span className="absolute inset-0 overflow-hidden rounded-full bg-faint">
+        <span
+          className={`absolute inset-y-0 left-0 ${bar.over ? "bg-accent" : "rounded-full bg-[#5a5a5a]"}`}
+          style={{ width: `${bar.fillPct}%` }}
+        />
+        {bar.over && (
+          <span data-overflow="" className="absolute inset-y-0 right-0 bg-[#93c5fd]" style={{ width: `${bar.overflowPct}%` }} />
+        )}
+      </span>
+      {bar.over && (
+        <span
+          data-plan-marker=""
+          className="absolute -bottom-1 -top-1 w-0.5 -translate-x-1/2 rounded-full bg-text-primary"
+          style={{ left: `${bar.markerPct}%` }}
+        />
+      )}
     </span>
   );
 }
 
-function Sparkline({ monthly }) {
-  if (monthly.length < 2) return null;
-  const values = monthly.map((m) => m.value);
+// Net worth by month (netWorthLine in money.js), the first and last points labeled with short
+// month names so a mid-year start reads as intended.
+function Sparkline({ line }) {
+  const { points, from, to } = line;
+  const values = points.map((m) => m.value);
   const min = Math.min(...values);
   const span = Math.max(...values) - min || 1;
   const x = (month) => ((month - 1) / 11) * 100;
   const y = (value) => 22 - ((value - min) / span) * 20;
-  const path = monthly.map((m, i) => `${i ? "L" : "M"}${x(m.month).toFixed(2)},${y(m.value).toFixed(2)}`).join(" ");
+  const path = points.map((m, i) => `${i ? "L" : "M"}${x(m.month).toFixed(2)},${y(m.value).toFixed(2)}`).join(" ");
+  const first = points[0].month;
+  const last = points.at(-1).month;
+  const close = last - first < 3;
   return (
-    <svg viewBox="0 0 100 24" preserveAspectRatio="none" className="mt-2 h-6 w-full overflow-visible sm:mt-3 sm:h-10" aria-hidden="true">
-      <path d={path} fill="none" stroke="#3b82f6" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-    </svg>
+    <div className="mt-2 sm:mt-3" aria-hidden="true">
+      <svg viewBox="0 0 100 24" preserveAspectRatio="none" className="h-6 w-full overflow-visible sm:h-10">
+        <path d={path} fill="none" stroke="#3b82f6" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+      </svg>
+      <div className="relative mt-1 h-3 text-[0.625rem] leading-3 text-text-muted">
+        {!close && (
+          <span data-label="from" className="absolute" style={{ left: `${x(first)}%` }}>
+            {from}
+          </span>
+        )}
+        <span data-label="to" className="absolute" style={{ right: `${100 - x(last)}%` }}>
+          {close ? `${from} to ${to}` : to}
+        </span>
+      </div>
+    </div>
   );
 }
 
@@ -142,7 +176,7 @@ function Tile({ tile, compact }) {
               </>
             ))}
           {tile.plan && <PlanBar plan={tile.plan} />}
-          {tile.monthly && <Sparkline monthly={tile.monthly} />}
+          {tile.line && <Sparkline line={tile.line} />}
           {tile.savingsMonths && <SavingsBars months={tile.savingsMonths} />}
           {tile.extra && <p className={`mt-1 text-text-muted sm:mt-2 ${small}`}>{tile.extra}</p>}
         </div>

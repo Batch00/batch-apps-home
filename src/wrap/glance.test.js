@@ -109,6 +109,13 @@ describe("private tiles", () => {
     expect(savings.savingsMonths.some((m) => m.partial)).toBe(false);
   });
 
+  it("hands the finale the same plan bar and net worth line as the home tiles", () => {
+    const tiles = glance(withPrivate(fixture));
+    const folio = tiles.find((t) => t.id === "folio");
+    expect([folio.line.from, folio.line.to]).toEqual(["Jan", "Nov"]);
+    expect(tiles.find((t) => t.id === "flow").plan).toMatchObject({ spend: 21700, planned: 22000 });
+  });
+
   it("runs net worth from its start date when tracking began mid-year", () => {
     const block = structuredClone(sample.private);
     block.money.net_worth.start_date = "2026-04-09";

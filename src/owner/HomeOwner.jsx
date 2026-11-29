@@ -1,5 +1,5 @@
 import { Eye, Landmark, Lock, PiggyBank, RotateCw, Wallet } from "lucide-react";
-import { moneyGlance } from "./money.js";
+import { moneyGlance, planBar } from "./money.js";
 
 // The home page's owner extras for the YTD section, loaded with import() only when
 // src/lib/ownerDevice.js says this device holds a confirmed owner session (state lives in
@@ -92,13 +92,29 @@ function MoneyTile({ icon: Icon, app, value, text, picture, caption }) {
   );
 }
 
+// Spend against plan (planBar in money.js). Over plan, a thin marker stands at 100% of plan and
+// the overflow past it is a lighter blue.
 function PlanBar({ plan }) {
+  const bar = planBar(plan);
+  if (!bar) return null;
   return (
-    <span className="block h-1.5 w-full overflow-hidden rounded-full bg-border">
-      <span
-        className={`block h-full rounded-full ${plan.spend > plan.planned ? "bg-accent" : "bg-[#5a5a5a]"}`}
-        style={{ width: `${Math.max(2, Math.min(100, (plan.spend / plan.planned) * 100))}%` }}
-      />
+    <span className="relative block h-1.5 w-full" data-over={bar.over ? "" : undefined}>
+      <span className="absolute inset-0 overflow-hidden rounded-full bg-border">
+        <span
+          className={`absolute inset-y-0 left-0 ${bar.over ? "bg-accent" : "rounded-full bg-[#5a5a5a]"}`}
+          style={{ width: `${bar.fillPct}%` }}
+        />
+        {bar.over && (
+          <span data-overflow="" className="absolute inset-y-0 right-0 bg-[#93c5fd]" style={{ width: `${bar.overflowPct}%` }} />
+        )}
+      </span>
+      {bar.over && (
+        <span
+          data-plan-marker=""
+          className="absolute -bottom-1 -top-1 w-0.5 -translate-x-1/2 rounded-full bg-text-primary"
+          style={{ left: `${bar.markerPct}%` }}
+        />
+      )}
     </span>
   );
 }
@@ -126,19 +142,37 @@ function SavingsBars({ months }) {
   );
 }
 
-function Sparkline({ monthly }) {
-  const points = monthly.filter((m) => m && Number.isInteger(m.month) && typeof m.value === "number");
-  if (points.length < 2) return null;
+// Net worth by month (netWorthLine in money.js), its first and last points labeled with short
+// month names so a line that starts mid-year reads as tracking that began then. The labels sit
+// inside the tile's fixed picture slot, so the tile keeps its height.
+function Sparkline({ line }) {
+  if (!line) return null;
+  const { points, from, to } = line;
   const values = points.map((m) => m.value);
   const min = Math.min(...values);
   const span = Math.max(...values) - min || 1;
-  const d = points
-    .map((m, i) => `${i ? "L" : "M"}${(((m.month - 1) / 11) * 100).toFixed(2)},${(22 - ((m.value - min) / span) * 20).toFixed(2)}`)
-    .join(" ");
+  const x = (month) => ((month - 1) / 11) * 100;
+  const d = points.map((m, i) => `${i ? "L" : "M"}${x(m.month).toFixed(2)},${(22 - ((m.value - min) / span) * 20).toFixed(2)}`).join(" ");
+  const first = points[0].month;
+  const last = points.at(-1).month;
+  // Points under three months apart share one label, so the two never overlap.
+  const close = last - first < 3;
   return (
-    <svg viewBox="0 0 100 24" preserveAspectRatio="none" className="h-full w-full overflow-visible">
-      <path d={d} fill="none" stroke="#3b82f6" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-    </svg>
+    <span className="flex h-full w-full flex-col">
+      <svg viewBox="0 0 100 24" preserveAspectRatio="none" className="min-h-0 w-full flex-1 overflow-visible">
+        <path d={d} fill="none" stroke="#3b82f6" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+      </svg>
+      <span className="relative mt-1 block h-3 text-[10px] leading-3 text-text-muted">
+        {!close && (
+          <span data-label="from" className="absolute" style={{ left: `${x(first)}%` }}>
+            {from}
+          </span>
+        )}
+        <span data-label="to" className="absolute" style={{ right: `${100 - x(last)}%` }}>
+          {close ? `${from} to ${to}` : to}
+        </span>
+      </span>
+    </span>
   );
 }
 
@@ -204,7 +238,7 @@ export function MoneyTiles({ data, block }) {
               )}
             </>
           }
-          picture={<Sparkline monthly={block?.money?.net_worth?.monthly ?? []} />}
+          picture={<Sparkline line={netWorth.line} />}
           caption={
             typeof netWorth.start === "number"
               ? netWorth.since

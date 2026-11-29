@@ -63,6 +63,35 @@ describe("the home YTD section", () => {
     expect(html).toContain("Outside fixed bills, Groceries led.");
     expect(html).not.toContain("Real data, counts only.");
   });
+
+  it("labels the net worth line with its first and last months", () => {
+    const html = renderToStaticMarkup(
+      <YtdBento data={fixture} owner={owner({ status: "owner", block: sample.private, showPrivate: true })} />,
+    );
+    expect(html).toMatch(/data-label="from"[^>]*>Jan</);
+    expect(html).toMatch(/data-label="to"[^>]*>Nov</);
+
+    const block = structuredClone(sample.private);
+    block.money.net_worth.monthly = block.money.net_worth.monthly.filter((m) => m.month >= 4);
+    block.money.net_worth.start_date = "2026-04-09";
+    const midYear = renderToStaticMarkup(<YtdBento data={fixture} owner={owner({ status: "owner", block, showPrivate: true })} />);
+    expect(midYear).toMatch(/data-label="from"[^>]*>Apr</);
+    expect(midYear).toContain("since April 9");
+  });
+
+  it("marks 100% of plan and the overflow when spending ran over", () => {
+    const under = renderToStaticMarkup(
+      <YtdBento data={fixture} owner={owner({ status: "owner", block: sample.private, showPrivate: true })} />,
+    );
+    expect(under).not.toMatch(/data-plan-marker|data-overflow/);
+
+    const block = structuredClone(sample.private);
+    for (const m of block.money.monthly) m.spend = m.planned * 1.25;
+    const over = renderToStaticMarkup(<YtdBento data={fixture} owner={owner({ status: "owner", block, showPrivate: true })} />);
+    expect(over).toContain("125%");
+    expect(over).toMatch(/data-plan-marker=""[^>]*left:80%/);
+    expect(over).toMatch(/data-overflow=""[^>]*bg-\[#93c5fd\][^>]*width:20%/);
+  });
 });
 
 function filesUnder(dir) {

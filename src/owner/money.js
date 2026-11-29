@@ -122,12 +122,38 @@ export function netWorthSince(d) {
   return first && first.month > 1 ? MONTHS[first.month - 1] : null;
 }
 
+// Spend against plan as one bar, in percent of the bar's width.
+//   Under plan: the full width is the plan and the fill is the share spent; no marker.
+//   Over plan: the full width is the spend. The fill runs to the plan, a marker sits there (100%
+//   of plan), and the overflow fills the rest.
+export function planBar(plan) {
+  if (!plan || !(num(plan.planned) > 0)) return null;
+  if (num(plan.spend) <= plan.planned) {
+    return { over: false, fillPct: Math.max(2, (num(plan.spend) / plan.planned) * 100), markerPct: null, overflowPct: 0 };
+  }
+  const markerPct = (plan.planned / plan.spend) * 100;
+  return { over: true, fillPct: markerPct, markerPct, overflowPct: 100 - markerPct };
+}
+
+// Net worth month by month for the sparklines, with short names for its first and last points
+// ("Apr", "Nov") so a line that starts mid-year reads as tracking that began then. Null with
+// fewer than two points.
+export function netWorthLine(d) {
+  const points = (priv(d)?.money?.net_worth?.monthly ?? [])
+    .filter((m) => m && Number.isInteger(m.month) && m.month >= 1 && m.month <= 12 && isNum(m.value))
+    .map((m) => ({ month: m.month, value: m.value }))
+    .sort((a, b) => a.month - b.month);
+  if (points.length < 2) return null;
+  const short = (month) => MONTHS[month - 1].slice(0, 3);
+  return { points, from: short(points[0].month), to: short(points.at(-1).month) };
+}
+
 // The headline money numbers, for the At a glance finale and the home page's owner tiles.
 //   plan       spend against plan over completed months only (the month in progress has its
 //              full plan but only part of its spend, so counting it would flatter the year):
 //              { spend, planned, pct, months, monthsUnder }, or null
 //   savings    savingsDetail(d), or null
-//   netWorth   { latest, change, since } where change runs from net_worth.start (since is
+//   netWorth   { latest, start, change, since, line } (line is netWorthLine) where change runs from net_worth.start (since is
 //              "April 9" when tracking began after January 1, else null), or null
 //   topFlexible  the biggest category outside fixed bills, or null
 export function moneyGlance(d) {
@@ -153,7 +179,7 @@ export function moneyGlance(d) {
   const nw = money.net_worth ?? {};
   const change = isNum(nw.latest) && isNum(nw.start) ? nw.latest - nw.start : isNum(nw.change) ? nw.change : null;
   const start = isNum(nw.start) ? nw.start : isNum(nw.latest) && isNum(change) ? nw.latest - change : null;
-  const netWorth = isNum(nw.latest) ? { latest: nw.latest, start, change, since: netWorthSince(d) } : null;
+  const netWorth = isNum(nw.latest) ? { latest: nw.latest, start, change, since: netWorthSince(d), line: netWorthLine(d) } : null;
 
   if (!plan && !savings && !netWorth) return null;
   return { plan, savings, netWorth, topFlexible: topFlexibleCategory(d) };

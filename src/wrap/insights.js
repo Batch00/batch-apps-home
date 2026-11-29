@@ -621,7 +621,7 @@ export function glance(d) {
             ? `Level ${span}`
             : null,
       change,
-      monthly: (priv(d).money.net_worth?.monthly ?? []).filter((m) => m && Number.isInteger(m.month) && isNum(m.value)),
+      line: money.netWorth.line,
     });
   }
 
