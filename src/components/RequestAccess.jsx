@@ -1,9 +1,6 @@
 import { useState, useEffect } from "react";
 import { X } from "lucide-react";
-import { apps } from "../data/apps";
-
-// Every live app in src/data/apps.js. The BatchBrain platform export is not an app.
-const APP_OPTIONS = apps.filter((app) => app.status === "Live").map((app) => app.name);
+import { requestAccessApps } from "./requestAccessApps";
 
 export default function RequestAccessModal() {
   const [open, setOpen] = useState(false);
@@ -181,7 +178,7 @@ export default function RequestAccessModal() {
                     Which app(s) are you interested in?
                   </label>
                   <div className="flex flex-wrap gap-3">
-                    {APP_OPTIONS.map((app) => (
+                    {requestAccessApps.map((app) => (
                       <label
                         key={app}
                         className="flex items-center gap-2 cursor-pointer group"

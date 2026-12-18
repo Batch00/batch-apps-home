@@ -1,5 +1,38 @@
-import { ExternalLink } from "lucide-react";
+import { useState } from "react";
+import { ExternalLink, Lock } from "lucide-react";
+import { isKnownOwner } from "../lib/ownerDevice";
 import { statusConfig } from "./statusConfig";
+
+function OpenApp({ url }) {
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="mt-auto inline-flex items-center gap-2 text-sm font-semibold text-[#3b82f6] hover:text-[#60a5fa] transition-colors group"
+    >
+      Open App
+      <ExternalLink
+        size={14}
+        className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+      />
+    </a>
+  );
+}
+
+// A Private app opens only on a device with a confirmed owner session (read once per page load);
+// everyone else sees "Owner only" and no link. This hides the link, not the app: the app's own
+// sign-in is what protects it.
+function PrivateAction({ url }) {
+  const [owner] = useState(isKnownOwner);
+  if (owner) return <OpenApp url={url} />;
+  return (
+    <p className="mt-auto inline-flex items-center gap-2 text-sm font-semibold text-[#888888]">
+      <Lock size={14} aria-hidden="true" />
+      Owner only
+    </p>
+  );
+}
 
 export default function AppCard({ app }) {
   const status = statusConfig[app.status] ?? statusConfig["Coming Soon"];
@@ -38,18 +71,7 @@ export default function AppCard({ app }) {
       )}
 
       {/* CTA */}
-      <a
-        href={app.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="mt-auto inline-flex items-center gap-2 text-sm font-semibold text-[#3b82f6] hover:text-[#60a5fa] transition-colors group"
-      >
-        Open App
-        <ExternalLink
-          size={14}
-          className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-        />
-      </a>
+      {app.status === "Private" ? <PrivateAction url={app.url} /> : <OpenApp url={app.url} />}
     </div>
   );
 }

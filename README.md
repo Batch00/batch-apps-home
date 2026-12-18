@@ -1,6 +1,6 @@
 # batch-apps.com
 
-A personal portfolio and app showcase landing page for the Batch Apps brand, built to grow as new apps are added. Each app card links to a live tool, displays its tech stack tags, and shows its current status (Live, Beta, or Coming Soon). The site is a single-page scroll experience with no routing. A few Vercel serverless functions in `api/` handle access requests and serve the public year-to-date stats.
+A personal portfolio and app showcase landing page for the Batch Apps brand, built to grow as new apps are added. Each app card links to a live tool, displays its tech stack tags, and shows its current status (Live, Beta, Coming Soon, or Private for owner-only apps). The site is a single-page scroll experience with no routing. A few Vercel serverless functions in `api/` handle access requests and serve the public year-to-date stats.
 
 ## Tech Stack
 
@@ -34,7 +34,7 @@ Edit `src/data/apps.js` and add an object to the `apps` array:
   name: "AppName",
   description: "What it does.",
   icon: "🔧",
-  status: "Live",          // "Live" | "Beta" | "Coming Soon"
+  status: "Live",          // "Live" | "Beta" | "Coming Soon" | "Private"
   url: "https://...",
   tags: ["React", "Supabase"],
 }

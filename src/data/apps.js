@@ -39,6 +39,14 @@ export const apps = [
     url: "https://batchport.batch-apps.com",
     tags: ["Next.js", "Supabase", "MapLibre", "PostGIS"],
   },
+  {
+    name: "BatchQuest",
+    description: "A private card game where real life deals the hand. Workouts, films, staying on budget and travel from the other apps become cards, played each Sunday against a weekly Trial.",
+    icon: "🃏",
+    status: "Private",
+    url: "https://batchquest.batch-apps.com",
+    tags: ["Next.js", "Supabase", "BatchBrain"],
+  },
 ];
 
 // Platform layer that sits across the apps above. Rendered by PlatformCard, not AppCard.
