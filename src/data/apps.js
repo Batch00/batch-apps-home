@@ -53,8 +53,8 @@ export const apps = [
 export const platform = {
   name: "BatchBrain",
   tagline: "Ask Claude anything across all my apps",
-  description: "An AI layer over BatchFlow, BatchBurn, BatchFlix, BatchFolio and BatchPort: a semantic layer in Postgres plus an MCP server, so Claude can answer plain-English questions from web, desktop or phone.",
-  status: "Live",
+  description: "An AI layer over BatchFlow, BatchBurn, BatchFlix, BatchFolio and BatchPort: a semantic layer in Postgres plus an MCP server, so Claude can answer plain-English questions from web, desktop or phone. BatchQuest and BatchWrap are built on it too.",
+  status: "Private",
   url: "https://brain.batch-apps.com",
   tags: ["MCP", "Postgres", "OAuth"],
   connects: ["BatchFlow", "BatchBurn", "BatchFlix", "BatchFolio", "BatchPort"],

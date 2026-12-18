@@ -21,10 +21,10 @@ export const statusConfig = {
     label: "Coming Soon",
   },
   Private: {
-    dot: "bg-[#3b82f6]",
-    text: "text-[#3b82f6]",
-    bg: "bg-[#3b82f6]/10",
-    border: "border-[#3b82f6]/20",
+    dot: "bg-blue-400",
+    text: "text-blue-400",
+    bg: "bg-blue-400/10",
+    border: "border-blue-400/20",
     label: "Private",
   },
 };

@@ -29,7 +29,7 @@ describe("a Private card", () => {
 
   it("shows a visitor the blue Private pill and Owner only, with no link", () => {
     const html = render(quest);
-    expect(html).toMatch(/bg-\[#3b82f6\]\/10 text-\[#3b82f6\] border-\[#3b82f6\]\/20"><span class="[^"]*bg-\[#3b82f6\]"><\/span>Private<\/span>/);
+    expect(html).toMatch(/bg-blue-400\/10 text-blue-400 border-blue-400\/20"><span class="[^"]*bg-blue-400"><\/span>Private<\/span>/);
     expect(html).toContain("Owner only");
     expect(html).not.toMatch(/<a[\s>]|href=|Open App/);
     expect(html).not.toContain(quest.url);

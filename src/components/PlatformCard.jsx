@@ -54,7 +54,7 @@ export default function PlatformCard() {
             rel="noopener noreferrer"
             className="mt-auto inline-flex items-center gap-2 text-sm font-semibold text-[#3b82f6] hover:text-[#60a5fa] transition-colors group"
           >
-            Open BatchBrain
+            How it works
             <ExternalLink
               size={14}
               className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
