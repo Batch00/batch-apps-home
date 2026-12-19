@@ -227,6 +227,8 @@ export const RULES = [
     },
   },
   {
+    // Speaks about the poster wall only: BatchBrain shuffles titles tied on rating once a day (its
+    // migration 0023), so top_titles, and the oldest of them, can change from day to day.
     id: "oldest-favorite",
     chapter: "film-tv",
     eligible: (d) => {
@@ -237,7 +239,7 @@ export const RULES = [
       const oldest = [...d.media.top_titles]
         .filter((t) => Number.isInteger(t.release_year))
         .sort((a, b) => a.release_year - b.release_year)[0];
-      return `The oldest favorite dates to ${oldest.release_year}: ${oldest.title}.`;
+      return `The oldest title on the poster wall dates to ${oldest.release_year}: ${oldest.title}.`;
     },
   },
   {

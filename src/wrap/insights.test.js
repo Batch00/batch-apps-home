@@ -33,7 +33,7 @@ describe("insights on the 2026 fixture", () => {
       "busiest-watch-month": "March was the biggest watching month, with 15 titles.",
       "rating-habit": "4 stars was the usual verdict: 55 of 116 ratings.",
       "top-genre": "Drama led the genres with 41 titles, just ahead of Action with 38.",
-      "oldest-favorite": "The oldest favorite dates to 1991: The Silence of the Lambs.",
+      "oldest-favorite": "The oldest title on the poster wall dates to 1991: The Silence of the Lambs.",
       "hours-vs-workouts": "Active hours peaked in August (22.9), workouts in November (23).",
       "travel-month-dip": "September, the month on the road, had the fewest workouts: 6.",
       "no-empty-months": "Every month so far had at least one workout and one title: eleven for eleven.",
@@ -180,7 +180,7 @@ describe("2025, a finished year", () => {
       "busiest-watch-month": "July was the biggest watching month, with 8 titles.",
       "rating-habit": "4 stars was the usual verdict: 27 of 55 ratings.",
       "top-genre": "Drama led the genres with 32 titles, ahead of Action with 13.",
-      "oldest-favorite": "The oldest favorite dates to 1943: Casablanca.",
+      "oldest-favorite": "The oldest title on the poster wall dates to 1943: Casablanca.",
     });
   });
 
