@@ -12,7 +12,7 @@ batch-apps.com home page: personal brand and app showcase portfolio.
 ## Hard Rules
 - Icons: lucide-react only. No other icon libraries.
 - Styling: Tailwind only. No external component libraries.
-- App card data lives in `src/data/apps.js` - add new apps there only.
+- App card data lives in `src/data/apps.js` - add new apps there only. When a build ships, also add it to `src/data/builds.js` (About section axis).
 - Status `Private` marks an owner-only app: shown in the grid, never in Request Access (`src/components/requestAccessApps.js`, Live apps only), and "Open App" appears only on a confirmed owner device (`isKnownOwner()`); everyone else sees "Owner only" with no link. The BatchBrain platform card (`PlatformCard.jsx`) is the exception: its Private keeps the "How it works" link for everyone, because brain.batch-apps.com is a public explainer, not the tool.
 - Backend is Vercel serverless functions in `api/` only (shared helpers in `api/_lib/`). No other server.
   - `api/request-access.js`, `approve-request.js`, `deny-request.js`: access requests (Resend email, Supabase admin invite). Approve and Deny links expire after 14 days and are signed per action (`api/_lib/access-token.js`). Opening a link only shows a confirmation page; only its button's POST acts (`api/_lib/access-route.js`). `npm run test:access` (node:test) covers both.
@@ -42,6 +42,14 @@ batch-apps.com home page: personal brand and app showcase portfolio.
 - Owner only (`src/owner/HomeOwner.jsx`, `homeOwnerStore.js`): on a device with a confirmed owner session, the section header gets the same Private | Public switch as the wrap, and in Private view a "Private" label plus three money tiles (spend vs plan for completed months; savings rate with "$X saved of $Y income", monthly savings bars with the month in progress dimmer and the best completed month; net worth). The three tiles share one shape (number, two-line text, fixed-height picture, two-line caption) so they stay the same height stacked at 375px and side by side. `src/lib/ownerDevice.js` (home bundle, localStorage only) decides: no stored Supabase session or no `batchwrap:owner` flag means visitor, and `YtdSection` never imports `src/owner/`. Public view makes no request; Private view fetches `/api/wrap-private` for the current year. `?private=sample` previews the tiles in development.
 - `src/lib/regions.js` names payload codes (countries via `Intl.DisplayNames`, US states from a table) and orders this year's new places; both the home section and the wrap use it.
 - `src/wrap/fixtures/2026.json` and `2025.json` are real payloads. `npm run dev` has no `/api`, so the home section and the wrap fall back to the matching year's fixture in development only.
+
+## About section
+- `src/components/About.jsx` is the section shell; its cards are in `src/components/about/`. From `lg`, three rows with the left card two thirds wide: hook and Apps shipped; Career timeline beside Built after hours and Same pattern; Tools at work and Builder stack. Below `lg` they stack in that order. Below `sm` each role's work cards become a sideways snap row.
+- All copy lives in `src/data/career.js` and `src/data/builds.js`, never in a component. A role change is an edit to `career.js` only.
+- Apps shipped is counted from `apps.js` (Live plus Private). `builds.js` needs a new entry when a build ships: `src/data/about.test.js` fails if a shipped app is missing, or if two builds share a month (they would overlap on the axis). Past about 15 builds, switch the axis to an evenly spaced list.
+- Axis math, month labels and the count are pure helpers in `src/lib/builds.js`. Axis positions are the only inline styles.
+- Each card fades in by itself (`about/Card.jsx`), never the whole section: it is many screens tall on a phone.
+- Public copy rule: Continental Properties is named. No internal URLs, repo, server, table or group names, no names of the business systems behind the data, and no colleague names, anywhere in the repo. Tools in the tech stack (Snowflake, dbt, DataHub and so on) are fine.
 
 ## BatchWrap page (/2026)
 - `/wrap` is the current year's wrap (Chicago time): `main.jsx` swaps the address for `/<year>` before rendering (`wrapAliasTarget` in `src/lib/ytd.js`), and `vercel.json` serves `wrap.html` for it.
