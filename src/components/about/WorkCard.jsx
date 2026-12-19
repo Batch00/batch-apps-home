@@ -2,7 +2,7 @@ export default function WorkCard({ card }) {
   const { icon: Icon, featured, badge, title, text, tags } = card;
   return (
     <article
-      className={`flex w-[240px] min-w-0 shrink-0 snap-start flex-col rounded-[10px] border p-[18px] sm:w-auto ${
+      className={`flex w-[85%] min-w-0 shrink-0 snap-start flex-col rounded-[10px] border p-[18px] sm:w-auto ${
         featured ? "border-[#162740] bg-[#0d1b2e]" : "border-border bg-background"
       }`}
     >

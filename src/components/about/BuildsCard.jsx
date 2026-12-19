@@ -5,8 +5,11 @@ import Card from "./Card";
 import CardLabel from "./CardLabel";
 
 // Room kept under the last build's top edge for its own name and blurb.
-const LAST_ROW = "40px";
-const at = (position) => `calc((100% - ${LAST_ROW}) * ${position})`;
+const LAST_ROW = 40;
+// Enough for a name and a blurb that wraps to two lines on a 320px phone.
+const MONTH_HEIGHT = 60;
+const MIN_HEIGHT = 640;
+const at = (position) => `calc((100% - ${LAST_ROW}px) * ${position})`;
 
 // The bar runs from just below the build's dot to just above the dot of its end month.
 function Bar({ from, to }) {
@@ -15,8 +18,8 @@ function Bar({ from, to }) {
       aria-hidden="true"
       className="absolute left-[75px] w-[3px] rounded-sm bg-[#3a3a3a]"
       style={{
-        top: `calc((100% - ${LAST_ROW}) * ${from} + 16px)`,
-        height: `calc((100% - ${LAST_ROW}) * ${to - from} - 18px)`,
+        top: `calc((100% - ${LAST_ROW}px) * ${from} + 16px)`,
+        height: `calc((100% - ${LAST_ROW}px) * ${to - from} - 18px)`,
       }}
     />
   );
@@ -52,11 +55,12 @@ function Build({ build }) {
 // Positions come from the data, so they are the one thing here set with inline styles.
 export default function BuildsCard() {
   const axis = buildAxis(builds);
+  const minHeight = Math.max(MIN_HEIGHT, axis.spanMonths * MONTH_HEIGHT + LAST_ROW);
   return (
     <Card className="flex flex-1 flex-col p-6">
       <CardLabel icon={Hammer} className="mb-2.5">{buildsLabel}</CardLabel>
       <p className="mb-5 text-[13px] leading-[1.55] text-text-muted">{fillIntro(buildsIntro, builds)}</p>
-      <div className="relative flex-1" style={{ minHeight: Math.max(560, axis.spanMonths * 52) }}>
+      <div className="relative flex-1" style={{ minHeight }}>
         <span aria-hidden="true" className="absolute bottom-8 left-[76px] top-2 w-px bg-[#2a2a2a]" />
         {axis.rows
           .filter((build) => build.untilPosition !== null)

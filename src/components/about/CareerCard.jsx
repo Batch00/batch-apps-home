@@ -50,7 +50,8 @@ function Role({ role, last }) {
           <span className="font-semibold text-text-primary">{role.extra.lead}</span> {role.extra.text}
         </IconLine>
       )}
-      {/* Phones: a sideways row that snaps card to card. From sm up: two columns. */}
+      {/* Phones: a sideways row that snaps card to card, each 85% wide so the next one peeks in.
+          From sm up: two columns. */}
       <div className="mt-4 flex snap-x snap-mandatory items-start gap-[10px] overflow-x-auto pb-2 [scrollbar-color:#2a2a2a_transparent] [scrollbar-width:thin] sm:grid sm:grid-cols-2 sm:items-stretch sm:overflow-visible sm:pb-0">
         {role.cards.map((card) => (
           <WorkCard key={card.title} card={card} />
