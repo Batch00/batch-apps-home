@@ -83,6 +83,12 @@ batch-apps.com home page: personal brand and app showcase portfolio.
 - Installable: `public/manifest.webmanifest` (start_url `/`, standalone, #0a0a0a, a "Latest BatchWrap" shortcut to `/wrap`), icons in `public/icons/` built from the favicon mark by `python scripts/build-icons.py`, iOS tags in both `index.html` and `wrap.html`.
 - `public/sw.js` is registered from `main.jsx` in production only. It never touches `/api/*` (network only, so `/api/wrap-private` is never cached), loads pages network first (cache only when offline) and caches hashed `/assets/*`. Bump its `VERSION` to drop every cache.
 
+## Demo guard
+- All Batch Apps share one Supabase project. The files in `supabase/demo-guard/` keep every demo account read-only in every app.
+- After adding a user table to any app, re-run `01_read_only.sql` and then `check.sql` by hand in the Supabase SQL editor.
+- A new demo account must be added to the id list in both `01_read_only.sql` and `02_keep_identity.sql`.
+- `scripts/check-demo-guard.mjs` tests the live result.
+
 ## Deployment
 - Push to `main` triggers auto-deploy on Vercel
 - Domain: batch-apps.com
