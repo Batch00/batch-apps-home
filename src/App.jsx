@@ -8,6 +8,7 @@ import About from "./components/About";
 import Contact from "./components/Contact";
 import Footer from "./components/Footer";
 import BackToTop from "./components/BackToTop";
+import { REQUEST_ACCESS_ENABLED } from "./config";
 
 const LIVE_APPS = [
   { name: "BatchFlow", url: "https://batchflow.batch-apps.com", icon: "💸" },
@@ -180,7 +181,7 @@ export default function App() {
       </main>
       <Footer />
       <BackToTop />
-      <RequestAccess />
+      {REQUEST_ACCESS_ENABLED && <RequestAccess />}
     </div>
   );
 }

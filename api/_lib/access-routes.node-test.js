@@ -7,7 +7,8 @@ import process from "node:process";
 import { signAccess } from "./access-token.js";
 import approveHandler from "../approve-request.js";
 import denyHandler from "../deny-request.js";
-import requestAccessHandler from "../request-access.js";
+import requestAccessDefault, { handleRequestAccess } from "../request-access.js";
+import { REQUEST_ACCESS_ENABLED } from "../../src/config.js";
 
 Object.assign(process.env, {
   APPROVAL_SECRET: "test-secret-for-access-routes",
@@ -179,6 +180,58 @@ test("other methods are a 405", async () => {
 function accessReq(ip, body) {
   return { method: "POST", headers: { "x-forwarded-for": `${ip}, 10.0.0.1` }, body };
 }
+
+// The route with REQUEST_ACCESS_ENABLED on, whatever src/config.js says today.
+const requestAccessHandler = (req, res) => handleRequestAccess(req, res, true);
+
+// A request whose body fails the test if anything reads it.
+function unreadableReq(ip) {
+  return Object.defineProperty(accessReq(ip), "body", {
+    get() {
+      throw new Error("the body was read");
+    },
+  });
+}
+
+test("switched off, request-access refuses before reading the body or sending anything", async () => {
+  const res = mockRes();
+  await handleRequestAccess(unreadableReq("192.0.2.1"), res, false);
+  assert.equal(res.statusCode, 403);
+  assert.deepEqual(res.body, { error: "Access requests are closed" });
+  assert.equal(fetchCalls.length, 0);
+});
+
+test("switched off, a valid request is refused and sends no email", async () => {
+  const res = mockRes();
+  await handleRequestAccess(accessReq("192.0.2.2", { name: "Ada", email: EMAIL, message: "hi" }), res, false);
+  assert.equal(res.statusCode, 403);
+  assert.equal(fetchCalls.length, 0);
+});
+
+test("the deployed route follows REQUEST_ACCESS_ENABLED", async () => {
+  const res = mockRes();
+  await requestAccessDefault(accessReq("192.0.2.3", { name: "Ada", email: EMAIL }), res);
+  assert.equal(res.statusCode, REQUEST_ACCESS_ENABLED ? 200 : 403);
+  assert.equal(fetchCalls.length, REQUEST_ACCESS_ENABLED ? 1 : 0);
+});
+
+test("Approve and Deny links from an email sent earlier work whatever the setting", async () => {
+  // Take the links from a real request email, then use them. Neither route reads the setting.
+  await requestAccessHandler(accessReq("192.0.2.4", { name: NAME, email: EMAIL }), mockRes());
+  const html = JSON.parse(fetchCalls[0].init.body).html;
+  const links = [...html.matchAll(/href="([^"]+)"/g)].map((m) => new URL(m[1].replaceAll("&amp;", "&")));
+  for (const [i, handler] of [approveHandler, denyHandler].entries()) {
+    const fields = Object.fromEntries(links[i].searchParams);
+    const page = mockRes();
+    await handler(getReq(fields), page);
+    assert.equal(page.statusCode, 200);
+    const done = mockRes();
+    await handler(postReq(fields), done);
+    assert.equal(done.statusCode, 200);
+  }
+  // The request email, then the invite and its email, then the denial.
+  assert.equal(fetchCalls.length, 4);
+});
 
 test("request-access emails links that carry exp and an action-specific token", async () => {
   const res = mockRes();

@@ -1,6 +1,7 @@
 import process from "node:process";
 import { signAccess } from "./_lib/access-token.js";
 import { escapeHtml } from "./_lib/escape-html.js";
+import { REQUEST_ACCESS_ENABLED } from "../src/config.js";
 
 const MAX_NAME_LENGTH = 100;
 const MAX_EMAIL_LENGTH = 254;
@@ -60,9 +61,19 @@ function accessLink(action, email, name, exp) {
   return `${linkBase()}/api/${action}-request?${query}`;
 }
 
-export default async function handler(req, res) {
+export default function handler(req, res) {
+  return handleRequestAccess(req, res, REQUEST_ACCESS_ENABLED);
+}
+
+// The setting is a parameter so the tests can cover it on and off.
+export async function handleRequestAccess(req, res, enabled) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  // Switched off: refuse before the body is read and before anything is sent.
+  if (!enabled) {
+    return res.status(403).json({ error: "Access requests are closed" });
   }
 
   const wait = rateLimitWait(clientIp(req));
