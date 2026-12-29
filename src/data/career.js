@@ -69,7 +69,7 @@ export const roles = [
     cards: [
       {
         icon: GitBranch, badge: "First on the team", title: "Version control and CI/CD",
-        text: "Adopted PBIP early, proved it out in a local lab, and led the rollout of Git and Azure DevOps CI/CD, betting that reports as code would one day let AI agents build them.",
+        text: "Adopted PBIP early and proved out Git and Azure DevOps CI/CD in a local test lab, using real reports and stakeholder reviews. Presented it to the team, betting that reports as code would one day let AI agents build them.",
         tags: ["PBIP", "Git", "Azure DevOps"],
       },
       {
