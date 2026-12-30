@@ -1,7 +1,7 @@
 export const apps = [
   {
     name: "BatchFlow",
-    description: "A smart budgeting tool to track income, expenses, and financial goals.",
+    description: "Zero-based budgeting for every dollar. Plan by category, split and schedule transactions, and see cash flow, savings rate and spending trends.",
     icon: "💸",
     status: "Live",
     url: "https://batchflow.batch-apps.com",
@@ -9,7 +9,7 @@ export const apps = [
   },
   {
     name: "BatchFolio",
-    description: "Track your investment portfolio across accounts, monitor stock performance, and get a full picture of your net worth.",
+    description: "Investments and net worth in one place. Accounts sync nightly from the bank, with holdings, allocation, a watchlist and research on any stock.",
     icon: "📈",
     status: "Live",
     url: "https://batchfolio.batch-apps.com",
@@ -17,15 +17,15 @@ export const apps = [
   },
   {
     name: "BatchBurn",
-    description: "A full-stack workout tracking app supporting manual activity logging, Strava OAuth sync, shoe tracking, race logging, and analytics dashboards.",
+    description: "Workout tracking for runs, lifting and races. Garmin import, a weekly strength plan, mileage goals, shoe tracking, automatic PRs and analytics.",
     icon: "🔥",
     status: "Live",
     url: "https://batchburn.batch-apps.com",
-    tags: ["Next.js 15", "Supabase", "Tailwind CSS"],
+    tags: ["Next.js", "Supabase", "Tailwind CSS"],
   },
   {
     name: "BatchFlix",
-    description: "Track every movie and TV show you watch. Rate, organize into lists, and explore your viewing stats.",
+    description: "A personal film and TV tracker. Rate what you watch, build lists, discover what to watch next, and see your taste in stats and a year in review.",
     icon: "🎬",
     status: "Live",
     url: "https://batchflix.batch-apps.com",
@@ -33,7 +33,7 @@ export const apps = [
   },
   {
     name: "BatchPort",
-    description: "Travel tracker built on an interactive 3D globe. Log trips, destinations, and experiences, and explore your journeys through stats and maps.",
+    description: "A travel tracker on an interactive 3D globe. Log trips, places, photos and journals, replay your routes, and keep a bucket list and travel stats.",
     icon: "🌍",
     status: "Live",
     url: "https://batchport.batch-apps.com",
@@ -41,7 +41,7 @@ export const apps = [
   },
   {
     name: "BatchQuest",
-    description: "A private card game where real life deals the hand. Workouts, films, staying on budget and travel from the other apps become cards, played each Sunday against a weekly Trial.",
+    description: "A card game dealt by real life. Workouts, films, travel and staying on budget become cards, played each Sunday against a weekly Trial.",
     icon: "🃏",
     status: "Private",
     url: "https://batchquest.batch-apps.com",
